@@ -447,7 +447,7 @@ function renderWrite(ui, v) {
     const send = () => { const t = text.trim(); if (t) { text = ""; ui.act({ type: "answer", task: next.id, text: t }); } };
     const button = el("button", { className: "btn", type: "button", disabled: !text.trim(), text: tasks.length > 1 && n < tasks.length ? "Send, next prompt" : "Send", onClick: send });
     const input = el("input", {
-      type: "text", maxlength: "90", value: text, placeholder: "Your funniest answer", "data-keep": "qp-text", "aria-label": "Your answer", autocomplete: "off",
+      type: "text", maxlength: "90", value: text, placeholder: "Your funniest answer", "data-keep": "qp-text", enterkeyhint: "send", "aria-label": "Your answer", autocomplete: "off",
       onInput: (e) => { text = e.target.value; button.disabled = !text.trim(); },
       onKeydown: (e) => { if (e.key === "Enter") send(); },
     });

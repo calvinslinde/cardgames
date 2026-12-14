@@ -10,8 +10,8 @@
 // stroke draws the same picture at any size. `strokeTo(ctx, ...)` replays one, so a viewer can watch a drawing grow.
 import { el } from "./ui.js";
 
-export const PAD_W = 480;
-export const PAD_H = 360;
+export const PAD_W = 560;        // a tall pad (4:5): the phone is held upright, so the picture gets the screen's width and most of its height
+export const PAD_H = 700;
 
 const DAY = ["#1b1b1b", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#8d6e63", "#ffffff"];
 const NIGHT = ["#39ff14", "#ff073a", "#00d4ff", "#ff6600", "#ffff00", "#ff69b4", "#ffffff", "#7c4dff", "#b0bec5"];
@@ -94,7 +94,7 @@ export function drawPad({ night = false, mirror = false, big = false, onStroke =
   const round = (p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000];
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (locked) return;
+    if (locked || e.isPrimary === false) return;                 // a second finger (a pinch, a resting palm) is not a stroke
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* not every browser allows it */ }
     live = { c: color, w: size, e: eraser ? 1 : 0, p: [round(pos(e))] };
@@ -103,13 +103,16 @@ export function drawPad({ night = false, mirror = false, big = false, onStroke =
   canvas.addEventListener("pointermove", (e) => {
     if (!live) return;
     e.preventDefault();
-    const p = round(pos(e));
-    const prev = live.p[live.p.length - 1];
-    if (Math.abs(p[0] - prev[0]) < 0.002 && Math.abs(p[1] - prev[1]) < 0.002) return;
-    live.p.push(p);
-    // draw just the newest piece so a long stroke stays fast
-    const seg = { ...live, p: live.p.slice(-2) };
-    strokeTo(ctx, canvas.width, canvas.height, seg, bg);
+    // a fast finger moves further than one event per frame: take every point the browser saw in between, so lines stay smooth
+    const seen = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+    for (const ev of seen.length ? seen : [e]) {
+      const p = round(pos(ev));
+      const prev = live.p[live.p.length - 1];
+      if (Math.abs(p[0] - prev[0]) < 0.0015 && Math.abs(p[1] - prev[1]) < 0.0015) continue;
+      live.p.push(p);
+      // draw just the newest piece so a long stroke stays fast
+      strokeTo(ctx, canvas.width, canvas.height, { ...live, p: live.p.slice(-2) }, bg);
+    }
   });
   const finish = () => {
     if (!live) return;
@@ -160,7 +163,7 @@ export function drawPad({ night = false, mirror = false, big = false, onStroke =
 }
 
 // A drawing, shown (an <img> with an optional blur for the chaos modes).
-export function picture(src, { blur = 0, rotate = 0, alt = "A drawing" } = {}) {
+export function picture(src, { blur = 0, rotate = 0, alt = "A drawing" } = {}) {   // any shape: older gallery drawings are 4:3, new ones square
   if (!src) return el("div", { className: "pad-picture empty", role: "img", "aria-label": "No drawing" }, [el("span", { text: "(no drawing)" })]);
   const img = el("img", { className: "pad-picture", src, alt, draggable: "false" });
   if (blur > 0) img.style.filter = `blur(${blur}px)`;

@@ -77,7 +77,7 @@ function renderWrite(ui, v) {
     const lock = () => { const w = word.trim(); if (w) { word = ""; ui.act({ type: "write", word: w }); } };
     const button = el("button", { className: "btn", type: "button", disabled: !word.trim(), text: "Lock it in", onClick: lock });
     const input = el("input", {
-      type: "text", maxlength: "24", value: word, placeholder: "Your word", "data-keep": "bs-word", "aria-label": "Your word", autocomplete: "off", autocapitalize: "none", spellcheck: "false",
+      type: "text", maxlength: "24", value: word, placeholder: "Your word", "data-keep": "bs-word", enterkeyhint: "done", "aria-label": "Your word", autocomplete: "off", autocapitalize: "none", spellcheck: "false",
       style: "text-align:center; font-size:1.3rem; font-weight:700;",
       onInput: (e) => { word = e.target.value; button.disabled = !word.trim(); },
       onKeydown: (e) => { if (e.key === "Enter") lock(); },

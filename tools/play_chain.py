@@ -93,7 +93,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     for p, ph in phrases.items():
         p.page.fill('input[data-keep="chain-text"]', ph); btn(p, 'Hand it in').click(); settle(150)
     settle(700)
-    check('after step 1 every phone is asked to draw the phrase of the player before them', all(p.has('Draw') and p.page.locator('.chain-phrase-text').count() == 1 for p in (ann, bo, cy)))
+    check('after step 1 every phone is asked to draw the phrase of the player before them', all('draw' in p.text().lower() and p.page.locator('.chain-phrase-text').count() == 1 for p in (ann, bo, cy)))
     check("Ann draws Cy's phrase, Bo draws Ann's, Cy draws Bo's", ann.page.locator('.chain-phrase-text').inner_text().strip() == 'the moon in a hat' and bo.page.locator('.chain-phrase-text').inner_text().strip() == 'a fish on a bicycle' and cy.page.locator('.chain-phrase-text').inner_text().strip() == 'a polite thundercloud')
     snap = bo.page.evaluate("() => JSON.stringify(__lh.snap)")
     check("a phone is never sent the other chains while the game is on", '"chains"' not in snap and 'polite thundercloud' not in snap and 'moon in a hat' not in snap, snap[:240])

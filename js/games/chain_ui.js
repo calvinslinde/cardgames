@@ -38,9 +38,11 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
   // ── a step: pick/write, draw or guess ──
   function work(ui, v) {
     const me = ui.me || "";
-    const nodes = [turnBanner(ui.local ? `${me}: ${LABEL[v.kind]}` : LABEL[v.kind], false, `Step ${v.step + 1} of ${v.n}`)];
+    // a drawing step gets the whole screen: its label, phrase and clock share one header line instead of a banner and a pill
+    const stage = !v.submitted && v.kind === "draw";
+    const nodes = stage ? [] : [turnBanner(ui.local ? `${me}: ${LABEL[v.kind]}` : LABEL[v.kind], false, `Step ${v.step + 1} of ${v.n}`)];
     const clock = v.deadline ? el("div", { className: "chain-clock" }) : null;
-    if (clock) nodes.push(clock);
+    if (clock && !stage) nodes.push(clock);
 
     let autosend = null;                                 // what to hand in if the clock runs out
     if (v.submitted) {
@@ -52,7 +54,7 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
     } else if (v.kind === "choose") nodes.push(chooseCard(ui, v));
     else if (v.kind === "write") { const c = textCard(ui, v, "Write a phrase", "Anything at all. The next player will draw it."); nodes.push(c.node); autosend = c.value; }
     else if (v.kind === "guess") { const c = textCard(ui, v, "What do you see?", null, true); nodes.push(c.node); autosend = c.value; }
-    else { const c = drawCard(ui, v); nodes.push(c.node); autosend = c.value; }
+    else { const c = drawCard(ui, v, clock); nodes.push(c.node); autosend = c.value; }
 
     if (clock) {
       const tick = () => {
@@ -73,7 +75,7 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
 
   function chooseCard(ui, v) {
     fresh(`${ui.me}:${v.step}`);
-    const own = el("input", { type: "text", maxlength: "80", value: draft.own, placeholder: "Or write your own…", "aria-label": "Your own phrase", "data-keep": "chain-own", onInput: (e) => { draft.own = e.target.value; } });
+    const own = el("input", { type: "text", maxlength: "80", value: draft.own, placeholder: "Or write your own…", "aria-label": "Your own phrase", "data-keep": "chain-own", enterkeyhint: "send", onInput: (e) => { draft.own = e.target.value; } });
     const send = (text) => { const t = String(text || "").trim(); if (t) ui.act({ type: "submit", step: v.step, content: t }); };
     own.addEventListener("keydown", (e) => { if (e.key === "Enter") send(own.value); });
     return el("div", { className: "panel center" }, [
@@ -86,7 +88,7 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
   function textCard(ui, v, placeholder, hint, withPicture = false) {
     const cfg = v.opt;
     fresh(`${ui.me}:${v.step}`);
-    const input = el("input", { type: "text", maxlength: "100", value: draft.text, placeholder: cfg.chaos === "threewords" ? "Three words at most…" : placeholder, "aria-label": placeholder, "data-keep": "chain-text" });
+    const input = el("input", { type: "text", maxlength: "100", value: draft.text, placeholder: cfg.chaos === "threewords" ? "Three words at most…" : placeholder, "aria-label": placeholder, "data-keep": "chain-text", enterkeyhint: "send" });
     input.addEventListener("input", () => {
       if (cfg.chaos === "threewords") { const w = input.value.trim().split(/\s+/).filter(Boolean); if (w.length > 3) input.value = w.slice(0, 3).join(" "); }
       draft.text = input.value;
@@ -111,7 +113,7 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
     return { node: el("div", { className: "panel" }, body), value: () => input.value.trim() };
   }
 
-  function drawCard(ui, v) {
+  function drawCard(ui, v, clock) {
     const cfg = v.opt;
     const key = `${ui.me}:${v.step}`;
     if (!pad || padKey !== key) {
@@ -126,10 +128,16 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
       ui.act({ type: "submit", step: v.step, content: mine.image(0.6) });
     };
     return {
-      node: el("div", { className: "panel" }, [
-        el("div", { className: "chain-phrase" }, [el("span", { className: "chain-phrase-label", text: "Draw" }), el("div", { className: "chain-phrase-text", text: phrase || "anything you like" })]),
+      node: el("div", { className: "draw-stage" }, [
+        el("div", { className: "draw-head" }, [
+          el("div", { className: "dh-main chain-phrase" }, [
+            el("span", { className: "dh-label chain-phrase-label", text: `${ui.local ? `${ui.me} · ` : ""}Draw · step ${v.step + 1} of ${v.n}` }),
+            el("div", { className: "dh-text chain-phrase-text", text: phrase || "anything you like" }),
+          ]),
+          clock,
+        ]),
         mine.node,
-        el("button", { type: "button", className: "btn", style: "margin-top:12px;", text: "Hand it in", onClick: hand }),
+        el("div", { className: "draw-foot" }, [el("button", { type: "button", className: "btn", text: "Hand it in", onClick: hand })]),
       ]),
       value: () => (mine.blank() ? "" : mine.image(0.6)),
     };

@@ -55,11 +55,15 @@ function drawing(ui, v) {
     ui.act({ type: "draw", image: mine.image(0.6) });
   };
   return [
-    turnBanner(ui.local ? `${ui.me}: draw your page` : "Draw your page", false, v.title),
-    el("div", { className: "panel" }, [
-      el("div", { className: "chain-phrase" }, [el("span", { className: "chain-phrase-label", text: "Illustrate" }), el("div", { className: "sb-sentence", text: `“${v.sentence}”` })]),
+    el("div", { className: "draw-stage" }, [
+      el("div", { className: "draw-head" }, [
+        el("div", { className: "dh-main chain-phrase" }, [
+          el("span", { className: "dh-label chain-phrase-label", text: `${ui.local ? `${ui.me} · ` : ""}Illustrate · ${v.title}` }),
+          el("div", { className: "dh-text small sb-sentence", text: `“${v.sentence}”` }),
+        ]),
+      ]),
       mine.node,
-      el("button", { type: "button", className: "btn", style: "margin-top:12px;", text: "Hand it in", onClick: hand }),
+      el("div", { className: "draw-foot" }, [el("button", { type: "button", className: "btn", text: "Hand it in", onClick: hand })]),
     ]),
   ];
 }

@@ -11,8 +11,15 @@ import { icons } from "./icons.js";
 import { RoomClient, listRooms } from "./net2.js";
 import { LocalGame } from "./local.js";
 import { cleanName, sameName } from "./engines/core.js";
+import { clickTone } from "./dice_ui.js";
 
 let current = null;
+
+// Which button was just pressed, so an online move can show it was sent while the server's answer is on its way.
+let lastPress = null, lastPressAt = 0;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => { lastPress = e.target && e.target.closest ? e.target.closest("button") : null; lastPressAt = Date.now(); }, true);
+}
 
 export function makeGame(cfg) {
   return function start(home) {
@@ -78,7 +85,7 @@ export function showHelpSheet(title, rules, extra) {
 export function askText(title, placeholder = "", max = 120) {
   return new Promise((resolve) => {
     const close = (v) => { overlay.remove(); resolve(v); };
-    const input = el("input", { type: "text", maxlength: String(max), placeholder, "aria-label": title, "data-keep": "ask-text", style: "font-size:1.05rem; margin:10px 0 12px;" });
+    const input = el("input", { type: "text", maxlength: String(max), placeholder, "aria-label": title, "data-keep": "ask-text", enterkeyhint: "done", style: "font-size:1.05rem; margin:10px 0 12px;" });
     input.addEventListener("keydown", (e) => { if (e.key === "Enter" && input.value.trim()) close(input.value.trim()); });
     const overlay = el("div", { className: "sheet-overlay", onClick: (e) => { if (e.target === overlay) close(null); } }, [
       el("div", { className: "sheet", role: "dialog", "aria-modal": "true" }, [
@@ -268,7 +275,7 @@ class GameApp {
       body.append(...[
         this.optionsBlock(opts, saveOpt, false, true),
         cfg.setupExtra ? cfg.setupExtra(this) : null,
-        el("button", { className: "btn", type: "button", style: "margin-top:6px;", text: "Start", onClick: () => this.startLocal(["Players"], opts) }),
+        el("button", { className: "btn gk-start", type: "button", style: "margin-top:6px;", text: "Start", onClick: () => this.startLocal(["Players"], opts) }),
       ].filter(Boolean));
     } else if (this.tab === "local") {
       const list = el("div", { className: "gk-names" });
@@ -291,7 +298,7 @@ class GameApp {
         this.optionsBlock(opts, saveOpt, false, true),
         cfg.setupExtra ? cfg.setupExtra(this) : null,
         el("button", {
-          className: "btn", type: "button", style: "margin-top:14px;", text: "Start game",
+          className: "btn gk-start", type: "button", style: "margin-top:14px;", text: "Start game",
           onClick: () => {
             const cleaned = names.map((n, i) => cleanName(n) || holder(i));
             store.set(`lakehouse.names.${cfg.id}`, cleaned);
@@ -496,7 +503,7 @@ class GameApp {
         this.optionList().length ? this.optionsBlock(s.options, (k, v) => this.client.setOptions({ [k]: v }), !isHost) : null,
         isHost && cfg.setupExtra ? cfg.setupExtra(this) : null,
         isHost
-          ? el("button", { className: "btn", type: "button", style: "margin-top:14px;", disabled: need > 0, text: need > 0 ? `Waiting for ${need} more player${need === 1 ? "" : "s"}` : "Start game", onClick: () => this.client.start(cfg.payload ? cfg.payload(s.options) : undefined) })
+          ? el("button", { className: "btn gk-start", type: "button", style: "margin-top:14px;", disabled: need > 0, text: need > 0 ? `Waiting for ${need} more player${need === 1 ? "" : "s"}` : "Start game", onClick: () => this.client.start(cfg.payload ? cfg.payload(s.options) : undefined) })
           : el("p", { className: "muted center anim-pulse", style: "margin:14px 0 0;", text: `Waiting for ${s.host} to start…` }),
       ]),
     );
@@ -506,6 +513,14 @@ class GameApp {
   // ── The table ───────────────────────────────────────────────────────────────────────────────────────────────────
   drawOnlineGame(s) {
     const ui = this.makeUI({ local: false, me: s.you, view: s.view, snap: s });
+    // a soft chime when the turn comes round to you, so you don't have to keep watching the screen
+    const mine = !!ui.canAct && !ui.watching;
+    if (this.wasMine === false && mine && document.visibilityState === "visible") {
+      clickTone(660, 0.14, 0.05);
+      setTimeout(() => clickTone(990, 0.2, 0.05), 120);
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) { /* optional */ }
+    }
+    this.wasMine = mine;
     this.draw(ui, "game", this.cfg.title, () => this.askLeave(), "Leave");
   }
 
@@ -545,6 +560,12 @@ class GameApp {
       return true;
     }
     if (!this.client || !this.client.act(action)) { toast("Reconnecting… try again in a moment."); return false; }
+    // the button just pressed dims for a moment: the move is on its way (and a second tap would only repeat it)
+    if (lastPress && lastPress.isConnected && Date.now() - lastPressAt < 700) {
+      const b = lastPress;
+      b.classList.add("sending");
+      setTimeout(() => b.classList.remove("sending"), 700);
+    }
     return true;
   }
 

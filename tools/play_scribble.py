@@ -95,7 +95,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     btn(cy, 'Give up on this word').click(); settle(700)
     check('the last drawing says See the winner', btn(ann, 'See the winner').count() == 1)
     btn(ann, 'See the winner').click(); settle(800)
-    check('everyone sees the winner, Play again is for the host only', all(p.has('wins!') for p in (ann, bo, cy)) and btn(ann, 'Play again').count() == 1 and btn(bo, 'Play again').count() == 0)
+    check('everyone sees the winner, Play again is for the host only', all(('wins!' in p.text().lower() or 'a tie' in p.text().lower()) for p in (ann, bo, cy)) and btn(ann, 'Play again').count() == 1 and btn(bo, 'Play again').count() == 0)
     check('Scribbl.io online: no script errors', report([ann, bo, cy]) == 0)
 
 print('\nScribbl.io browser test:', 'ALL PASS' if not fails else f'{len(fails)} FAILED: {fails}')

@@ -80,7 +80,7 @@ function drawing(ui, v) {
   const key = `${turnNo(v)}`;
   const timer = el("div", { className: "cp-timer big" });
   clock(ui, v, timer);
-  const wordLine = (text) => el("div", { className: "sc-top" }, [el("div", { className: "sc-word", text }), timer]);
+  const round = `round ${v.round} of ${v.rounds}`;
 
   // ── the drawer ──
   if (v.drawing || ui.local) {
@@ -96,31 +96,39 @@ function drawing(ui, v) {
       // a snapshot every few seconds, so a phone that joins or reconnects mid-drawing catches up
       snapper = setInterval(() => { if (pad && pad.strokes().length) ui.eph({ k: "snap", t: turnNo(v), all: pad.strokes() }); }, 4000);
     }
-    const nodes = [];
     if (ui.local) {
-      nodes.push(el("div", { className: "panel sc-draw" }, [
-        el("div", { className: "sc-top" }, [
-          el("button", { type: "button", className: "btn ghost small sc-peek", text: peek ? v.word : "Show the word", onClick: () => { peek = true; ui.redraw(); clearTimeout(peekTimer); peekTimer = setTimeout(() => { peek = false; ui.redraw(); }, 3000); } }),
+      return [
+        el("div", { className: "draw-stage" }, [
+          el("div", { className: "draw-head" }, [
+            el("div", { className: "dh-main" }, [
+              el("span", { className: "dh-label", text: `${v.drawer} · ${round}` }),
+              el("button", { type: "button", className: "btn ghost small sc-peek", text: peek ? v.word : "Show the word", onClick: () => { peek = true; ui.redraw(); clearTimeout(peekTimer); peekTimer = setTimeout(() => { peek = false; ui.redraw(); }, 3000); } }),
+            ]),
+            timer,
+          ]),
+          pad.node,
+          el("div", { className: "sc-got" }, [
+            el("div", { className: "chain-phrase-label", text: "Who guessed it?" }),
+            el("div", { className: "sc-got-row" }, [
+              ...v.players.filter((n) => n !== v.drawer).map((n) => el("button", { type: "button", className: "btn small", text: n, onClick: () => ui.act({ type: "award", name: n }) })),
+              el("button", { type: "button", className: "btn ghost small", text: "Nobody got it", onClick: () => ui.act({ type: "giveup" }) }),
+            ]),
+          ]),
+        ]),
+      ];
+    }
+    return [
+      el("div", { className: "draw-stage" }, [
+        el("div", { className: "draw-head" }, [
+          el("div", { className: "dh-main" }, [el("span", { className: "dh-label", text: `You're drawing · ${round}` }), el("div", { className: "dh-text", text: v.word })]),
           timer,
         ]),
         pad.node,
-        el("div", { className: "sc-got" }, [
-          el("div", { className: "chain-phrase-label", text: "Who guessed it?" }),
-          el("div", { className: "sc-got-row" }, v.players.filter((n) => n !== v.drawer).map((n) => el("button", { type: "button", className: "btn small", text: n, onClick: () => ui.act({ type: "award", name: n }) }))),
-          el("button", { type: "button", className: "btn ghost small", style: "margin-top:8px;", text: "Nobody got it", onClick: () => ui.act({ type: "giveup" }) }),
-        ]),
-      ]));
-    } else {
-      nodes.push(turnBanner("You're drawing", true, `Round ${v.round} of ${v.rounds}`));
-      nodes.push(el("div", { className: "panel sc-draw" }, [
-        wordLine(v.word),
-        pad.node,
         chatList(v),
-        el("button", { type: "button", className: "btn ghost small", style: "margin-top:10px;", text: "Give up on this word", onClick: () => ui.act({ type: "giveup" }) }),
-      ]));
-    }
-    nodes.push(scoreboard(v));
-    return nodes;
+        el("div", { className: "draw-foot" }, [el("button", { type: "button", className: "btn ghost small", text: "Give up on this word", onClick: () => ui.act({ type: "giveup" }) })]),
+      ]),
+      scoreboard(v),
+    ];
   }
 
   // ── everyone else: watch, guess ──
@@ -135,22 +143,23 @@ function drawing(ui, v) {
     else if (d.k === "snap" && Array.isArray(d.all)) view.set(d.all);
   });
   if (draft.key !== key) { draft.key = key; draft.text = ""; }
-  const input = el("input", { type: "text", maxlength: "60", value: draft.text, placeholder: v.iGotIt ? "You got it!" : "Type your guess…", disabled: v.iGotIt || ui.watching, "aria-label": "Your guess", "data-keep": "sc-guess", autocomplete: "off", autocapitalize: "none", spellcheck: "false" });
+  const input = el("input", { type: "text", maxlength: "60", value: draft.text, placeholder: v.iGotIt ? "You got it!" : "Type your guess…", disabled: v.iGotIt || ui.watching, "aria-label": "Your guess", "data-keep": "sc-guess", enterkeyhint: "send", autocomplete: "off", autocapitalize: "none", spellcheck: "false" });
   input.addEventListener("input", () => { draft.text = input.value; });
   const send = () => { const t = input.value.trim(); if (!t) return; draft.text = ""; input.value = ""; ui.act({ type: "guess", text: t }); };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
-  const chat = chatList(v);
-  const nodes = [];
-  nodes.push(turnBanner(`${v.drawer} is drawing`, false, `Round ${v.round} of ${v.rounds}`));
-  nodes.push(el("div", { className: "panel sc-draw" }, [
-    el("div", { className: "sc-top" }, [el("div", { className: "sc-mask", "aria-label": `${v.letters} letters`, text: v.mask }), timer]),
-    el("div", { className: "pad-frame" }, [view.node]),
-    chat,
-    ui.watching ? null : el("div", { className: "sc-guess" }, [input, el("button", { type: "button", className: "btn small", text: "Guess", disabled: v.iGotIt, onClick: send })]),
-    v.iGotIt ? el("p", { className: "muted center", style: "margin:8px 0 0;", text: "You got it. Keep quiet till the others finish." }) : null,
-  ]));
-  nodes.push(scoreboard(v));
-  return nodes;
+  return [
+    el("div", { className: "draw-stage" }, [
+      el("div", { className: "draw-head" }, [
+        el("div", { className: "dh-main" }, [el("span", { className: "dh-label", text: `${v.drawer} is drawing · ${round}` }), el("div", { className: "dh-text sc-mask", "aria-label": `${v.letters} letters`, text: v.mask })]),
+        timer,
+      ]),
+      el("div", { className: "pad-frame" }, [view.node]),
+      chatList(v),
+      ui.watching ? null : el("div", { className: "sc-guess draw-foot" }, [input, el("button", { type: "button", className: "btn small", text: "Guess", disabled: v.iGotIt, onClick: send })]),
+      v.iGotIt ? el("p", { className: "muted center", style: "margin:0;font-size:0.82rem;", text: "You got it. Keep quiet till the others finish." }) : null,
+    ]),
+    scoreboard(v),
+  ];
 }
 
 function result(ui, v) {
