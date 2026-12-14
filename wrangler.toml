@@ -11,6 +11,10 @@ class_name = "RoomLobby"
 name = "GLOBAL_STORE"
 class_name = "GlobalStore"
 
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
 # Database/Classes migration history
 [[migrations]]
 tag = "v1"
@@ -19,6 +23,10 @@ new_sqlite_classes = ["RoomLobby"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["GlobalStore"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Room"]
 
 [observability]
 enabled = true

@@ -63,6 +63,22 @@ export function mount(...nodes) {
 // Forget the remembered screen so the next mount animates as fresh navigation.
 export function resetScreenSig() { lastScreenSig = ""; }
 
+// Redraw the current screen in place, as a game update arrives: no fade, no jump back to the top of the page,
+// and a text box the player is typing in keeps its focus (mark it with data-keep="some-name").
+export function mountKeep(...nodes) {
+  const root = app();
+  const y = window.scrollY;
+  const a = document.activeElement;
+  const key = a && a.dataset ? a.dataset.keep : null;
+  const sel = key && typeof a.selectionStart === "number" ? [a.selectionStart, a.selectionEnd] : null;
+  root.replaceChildren(el("div", { className: "stay" }, nodes));
+  window.scrollTo(0, y);
+  if (key) {
+    const again = root.querySelector(`[data-keep="${key}"]`);
+    if (again) { again.focus(); if (sel && again.setSelectionRange) try { again.setSelectionRange(sel[0], sel[1]); } catch (_) {} }
+  }
+}
+
 export function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -101,6 +117,12 @@ export const store = {
 export function fillPrompt(text, blank, fills = []) {
   const parts = text.split(blank);
   const frag = el("span");
+  // a question with no blank to fill: show the answer(s) under it
+  if (parts.length === 1) {
+    frag.appendChild(document.createTextNode(text));
+    for (const f of fills) { frag.appendChild(el("br")); frag.appendChild(el("span", { className: "blank-fill", text: stripPeriod(f) })); }
+    return frag;
+  }
   parts.forEach((part, i) => {
     frag.appendChild(document.createTextNode(part));
     if (i < parts.length - 1) {
@@ -119,13 +141,18 @@ function stripPeriod(s) {
   return s.replace(/\.$/, "");
 }
 
-const isLocal = window.location.hostname === "localhost" || 
-                window.location.hostname === "127.0.0.1" ||
-                window.location.hostname.startsWith("192.168.") ||
-                window.location.hostname.startsWith("10.") ||
-                window.location.hostname.startsWith("172.") ||
-                window.location.hostname.endsWith(".local");
-
-export const HTTP_BASE = "https://lakehouse-cardgames-sync.gameassassin777.workers.dev";
-export const WS_BASE = "wss://lakehouse-cardgames-sync.gameassassin777.workers.dev";
-
+// Where the relay lives. A test or local copy can point at its own relay with
+// ?server=127.0.0.1:8787 (local addresses only, remembered for the tab).
+const SERVER_HOST = (() => {
+  const DEFAULT = "lakehouse-cardgames-sync.gameassassin777.workers.dev";
+  try {
+    const asked = new URLSearchParams(window.location.search).get("server");
+    if (asked && /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(asked)) {
+      sessionStorage.setItem("lakehouse.server", asked);
+    }
+    return sessionStorage.getItem("lakehouse.server") || DEFAULT;
+  } catch (_) { return DEFAULT; }
+})();
+const SERVER_LOCAL = /^(localhost|127\.|192\.168\.|10\.)/.test(SERVER_HOST);
+export const HTTP_BASE = `${SERVER_LOCAL ? "http" : "https"}://${SERVER_HOST}`;
+export const WS_BASE = `${SERVER_LOCAL ? "ws" : "wss"}://${SERVER_HOST}`;

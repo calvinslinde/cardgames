@@ -12,6 +12,7 @@ import { pullFromCloud } from "./cloud_sync.js";
 import * as gartic from "./gartic.js";
 import * as gallery from "./gallery.js";
 import { icons } from "./icons.js";
+import { starters } from "./registry.js";
 import { start as startYahtzee } from "./games/yahtzee.js";
 import { start as startFarkle } from "./games/farkle.js";
 import { start as startLiarsDice } from "./games/liars_dice.js";
@@ -98,6 +99,8 @@ const GAME_STARTERS = {
           truths: cozyTruths, zesty_truths: zestyTruths,
           cabin_roasts: cozyRoasts, roasts: zestyRoasts,
         };
+
+Object.assign(starters, GAME_STARTERS);
 
 const GAMES = [
   {
@@ -193,14 +196,14 @@ const GAMES = [
   },
   {
     id: "catchphrase", icon: icons.catchphrase, title: "Catchphrase",
-    blurb: "Teams race to guess secret words described by their teammates before the round timer runs out. 4+ players.",
+    blurb: "Describe the phrase, pass it on, and don't be the team holding the phone when the clock runs out. Two teams, online or on one phone.",
     start: catchphrase.start,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(270,60%,58%), hsl(270,52%,40%))",
   },
   {
-    id: "doodles", icon: icons.doodles, title: "Telephone Doodles (online)",
-    blurb: "Players alternate between writing prompts and drawing scenes online. 3+ players.",
+    id: "doodles", icon: icons.doodles, title: "Telephone Doodles",
+    blurb: "Write it, draw it, describe it, and watch the phrase fall apart. 3-10 players, online or on one phone.",
     start: (home) => gartic.start(home),
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(170,60%,45%), hsl(170,52%,30%))",
@@ -214,14 +217,14 @@ const GAMES = [
   },
   {
     id: "telestrations", icon: icons.doodles, title: "Telestrations",
-    blurb: "A classic telephone chain of alternating drawings and guesses. See the hilarious mutation at the end! 3-8 players.",
+    blurb: "A telephone chain of drawings and guesses. See how the phrase mutates by the end. 3-10 players, online or on one phone.",
     start: startTelestrations,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(140,55%,44%), hsl(140,48%,30%))",
   },
   {
     id: "scribblio", icon: icons.sibling, title: "Scribbl.io",
-    blurb: "A hot-seat canvas drawing game. One player draws a secret word on canvas, while other players sit around and shout guesses! 2-8 players.",
+    blurb: "One player draws a secret word while everyone else races to guess it. 2-10 players, online or on one phone.",
     start: startScribblio,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(155,58%,42%), hsl(155,50%,28%))",
@@ -241,36 +244,36 @@ const GAMES = [
     badgeColor: "linear-gradient(145deg, hsl(180,62%,44%), hsl(180,55%,30%))",
   },
   {
-    id: "yahtzee", icon: icons.dice, title: "Yahtzee Scorecard",
-    blurb: "Roll virtual dice to score full houses, straights, and Yahtzees on your scoreboard! 1-6 players.",
+    id: "yahtzee", icon: icons.dice, title: "Yahtzee",
+    blurb: "Roll five dice, keep the best, and fill your scorecard. Online or pass and play, 1-6 players.",
     start: startYahtzee,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(270,60%,58%), hsl(270,52%,40%))",
   },
   {
-    id: "farkle", icon: icons.dice, title: "Farkle Tracker",
-    blurb: "Roll high-stakes combinations, bank points, and try not to Farkle! Supports Piggyback Mode. 1-8 players.",
+    id: "farkle", icon: icons.dice, title: "Farkle",
+    blurb: "Push your luck: set aside scoring dice, bank your points, and try not to Farkle! Online or pass and play, 1-8 players.",
     start: startFarkle,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(288,58%,54%), hsl(288,50%,38%))",
   },
   {
     id: "liars_dice", icon: icons.dice, title: "Liar's Dice",
-    blurb: "A classic high-stakes bluffing game! Bid on total dice faces in play, and call your friends out. 2-8 players.",
+    blurb: "A classic bluffing game! Bid on the dice on the table, and call your friends out. Online or pass and play, 2-8 players.",
     start: startLiarsDice,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(250,65%,56%), hsl(250,55%,40%))",
   },
   {
     id: "virtual_roller", icon: icons.dice, title: "Virtual Dice Roller",
-    blurb: "Need dice for other board games? Roll and lock up to 6 custom virtual dice in our premium 3D roller!",
+    blurb: "Need dice for another game? Roll up to 8 dice and set aside the ones you want to keep.",
     start: startDiceRoller,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(230,70%,58%), hsl(230,60%,40%))",
   },
   {
-    id: "chronicles", icon: icons.pen, title: "Cozy Chronicles (online)",
-    blurb: "Draw individual sentences of a secret story without knowing the rest online. At the end, read your illustrated picture book! 3-8 players.",
+    id: "chronicles", icon: icons.pen, title: "Cozy Chronicles",
+    blurb: "Everyone secretly gives the words, then draws one page of the story. Read the finished book together. 3-8 players, online or on one phone.",
     start: startChronicles,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(160,58%,44%), hsl(160,50%,30%))",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d4f5c" />
+  <meta name="theme-color" content="#0b323b" />
   <meta name="description" content="Lake House Card Games — a cozy PWA of party card games, including Cards Against Monkeys." />
   <title>Lake House Card Games</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -12,22 +12,27 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lake House" />
-  
-  <!-- Premium Typography Integration -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
 
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="dieFill" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#fffef9"/><stop offset="0.55" stop-color="#f6ecd5"/><stop offset="1" stop-color="#e2d1ab"/></linearGradient>
+      <linearGradient id="dieFillKept" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset="0.55" stop-color="#ffdca0"/><stop offset="1" stop-color="#f0b560"/></linearGradient>
+      <linearGradient id="dieShine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="pipFill" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#5b3a22"/><stop offset="1" stop-color="#1a0e05"/></radialGradient>
+    </defs>
+  </svg>
   <div id="app" aria-live="polite"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <!-- Cache-bust recovery: runs before ES modules so a broken cached version
        can't block its own update. Bumped alongside APP_VERSION each release. -->
   <script>
   (function(){
-    var V="132";
+    var V="134";
     if(localStorage.getItem("lh_cleared")!==V&&"serviceWorker"in navigator){
       navigator.serviceWorker.getRegistrations().then(function(r){
         return Promise.all(r.map(function(s){return s.unregister();}));

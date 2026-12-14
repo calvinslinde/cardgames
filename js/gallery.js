@@ -173,7 +173,7 @@ function renderGameViewer(chainIdx, entryIdx) {
     }));
   } else {
     chain.slice(0, entryIdx + 1).forEach((entry, i) => {
-      const entryAuthor = (activeGame.players || [])[(chainIdx + i) % (activeGame.players || []).length] || "";
+      const entryAuthor = entry.by !== undefined ? entry.by : ((activeGame.players || [])[(chainIdx + i) % (activeGame.players || []).length] || "");
       const card = el("div", { className: "gartic-entry gartic-entry-in" });
       card.appendChild(el("p", {
         style: "font-size:0.72rem; color:var(--lake-light); margin:0 0 6px; font-weight:700; letter-spacing:0.5px;",

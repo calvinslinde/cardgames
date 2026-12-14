@@ -1,0 +1,144 @@
+// Drawing and animating dice, shared by Yahtzee, Farkle, Liar's Dice and the dice roller.
+import { el } from "./ui.js";
+import { reduced } from "./fx.js";
+
+const PIPS = {
+  1: [[12, 12]],
+  2: [[7, 7], [17, 17]],
+  3: [[7, 7], [12, 12], [17, 17]],
+  4: [[7, 7], [17, 7], [7, 17], [17, 17]],
+  5: [[7, 7], [17, 7], [12, 12], [7, 17], [17, 17]],
+  6: [[7.2, 6.4], [16.8, 6.4], [7.2, 12], [16.8, 12], [7.2, 17.6], [16.8, 17.6]],
+};
+
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+}
+
+function drawFace(s, value) {
+  s.querySelectorAll(".pip, .die-q").forEach((n) => n.remove());
+  if (value >= 1 && value <= 6) for (const [cx, cy] of PIPS[value]) s.appendChild(svg("circle", { cx, cy, r: 2.05, class: "pip" }));
+  else { const t = svg("text", { x: 12, y: 16.5, "text-anchor": "middle", class: "die-q" }); t.textContent = "?"; s.appendChild(t); }
+}
+
+// The face of a die. value 0 draws a blank die (not rolled yet). The ivory body, shine and pips are styled in CSS.
+export function dieFace(value) {
+  const s = svg("svg", { viewBox: "0 0 24 24", class: "die-svg", "aria-hidden": "true" });
+  s.appendChild(svg("rect", { x: 1.5, y: 1.5, width: 21, height: 21, rx: 5.2, class: "die-body" }));
+  s.appendChild(svg("rect", { x: 2.6, y: 2.4, width: 18.8, height: 9.5, rx: 4.2, class: "die-shine" }));
+  drawFace(s, value);
+  return s;
+}
+
+// Change the face of a die that is already on screen (no rebuild, so animations on it keep running smoothly).
+export function setPips(svgEl, value) { drawFace(svgEl, value); }
+
+// A die you can tap. opts: { kept, dim, scoring, hit, set, size, disabled, aria, onTap }
+export function dieButton(value, opts = {}) {
+  const cls = ["die"];
+  if (opts.kept) cls.push("kept");
+  if (opts.set) cls.push("set");
+  if (opts.dim) cls.push("dim");
+  if (opts.scoring) cls.push("scoring");
+  if (opts.hit) cls.push("hit");
+  if (opts.size) cls.push(opts.size);
+  const b = el("button", {
+    className: cls.join(" "),
+    type: "button",
+    disabled: opts.disabled || !opts.onTap,
+    "aria-label": opts.aria || (value ? `die showing ${value}` : "die"),
+    "aria-pressed": opts.kept ? "true" : "false",
+  }, [dieFace(value)]);
+  if (opts.onTap) b.addEventListener("click", opts.onTap);
+  return b;
+}
+
+export const randomFace = () => 1 + Math.floor(Math.random() * 6);
+
+// ── Sound: a dry wooden rattle and a soft "thock" as each die lands ──────────────────────────────────────────────
+let audio = null;
+export function clickTone(freq = 500, dur = 0.03, vol = 0.05, type = "sine") {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, audio.currentTime);
+    g.gain.setValueAtTime(0.004, audio.currentTime);
+    g.gain.linearRampToValueAtTime(vol, audio.currentTime + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + dur);
+  } catch (_) { /* sound is optional */ }
+}
+const thock = () => { clickTone(150 + Math.random() * 60, 0.09, 0.07, "triangle"); clickTone(620 + Math.random() * 140, 0.025, 0.02); };
+
+// ── Rolling ──────────────────────────────────────────────────────────────────────────────────────────────────────
+export const ROLL_MS = 760;          // how long one die is in the air
+export const STAGGER_MS = 38;        // dice leave the hand one after another
+export const rollTotalMs = (n) => ROLL_MS + STAGGER_MS * Math.max(0, n - 1) + 40;
+
+// Throws the dice in `row` that are marked `rolling[i]`: each one tumbles in, bounces once, and settles. The faces
+// shuffle quickly at first and slow down, then lock onto the real value before the die comes to rest, so the roll reads
+// as physical rather than as a flicker. Returns a function that stops everything.
+export function tumbleDice(row, rolling, finals, onDone) {
+  const dice = [...row.querySelectorAll(".die")];
+  const timers = [];
+  const calm = reduced();
+  dice.forEach((die, i) => {
+    if (!rolling[i]) return;
+    const face = die.querySelector(".die-svg");
+    if (calm) { setPips(face, finals[i]); return; }
+    const delay = i * STAGGER_MS;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    die.style.setProperty("--tx", `${side * (10 + Math.random() * 20)}px`);
+    die.style.setProperty("--ty", `${-(34 + Math.random() * 26)}px`);
+    die.style.setProperty("--rot", `${side * (200 + Math.random() * 260)}deg`);
+    die.style.setProperty("--delay", `${delay}ms`);
+    die.style.setProperty("--dur", `${ROLL_MS}ms`);
+    setPips(face, randomFace());
+    die.classList.add("tumbling");
+    let t = delay;
+    for (const gap of [55, 62, 74, 90, 112, 140]) { t += gap; timers.push(setTimeout(() => setPips(face, randomFace()), t)); }
+    timers.push(setTimeout(() => setPips(face, finals[i]), delay + ROLL_MS * 0.6));
+    timers.push(setTimeout(thock, delay + ROLL_MS * 0.4));
+  });
+  const n = rolling.filter(Boolean).length;
+  if (n && !calm) clickTone(900, 0.02, 0.03), setTimeout(() => clickTone(760, 0.02, 0.03), 70);
+  timers.push(setTimeout(() => {
+    dice.forEach((d, i) => { d.classList.remove("tumbling"); if (rolling[i]) setPips(d.querySelector(".die-svg"), finals[i]); });
+    if (onDone) onDone();
+  }, calm ? 0 : rollTotalMs(dice.length)));
+  return () => timers.forEach(clearTimeout);
+}
+
+// Tracks the roll counter of one game screen: tells you when a new roll has just come in and whether it is still in the
+// air, so taps can wait for the dice to land.
+export class RollAnimator {
+  constructor() { this.seq = null; this.until = 0; this.cancel = null; this.timer = null; }
+  fresh(seq) {
+    if (this.seq === null) { this.seq = seq; return false; }
+    if (seq === this.seq) return false;
+    const grew = seq > this.seq;
+    this.seq = seq;
+    return grew;
+  }
+  begin(ms) { this.until = Date.now() + (reduced() ? 0 : ms); }
+  get active() { return Date.now() < this.until; }
+  // Starts the throw once the dice are on screen, and calls done() when they have landed.
+  play(row, rolling, finals, done) {
+    this.stop();
+    if (!this.active) return;
+    requestAnimationFrame(() => {
+      if (!row.isConnected) return;
+      this.cancel = tumbleDice(row, rolling, finals);
+      this.timer = setTimeout(() => { this.timer = null; if (done) done(); }, Math.max(0, this.until - Date.now()) + 30);
+    });
+  }
+  stop() {
+    if (this.cancel) { this.cancel(); this.cancel = null; }
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+  }
+}

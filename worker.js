@@ -1,5 +1,11 @@
 // Cloudflare Worker — real-time WebSocket multiplayer + permanent custom card sync + gartic gallery + open room browser.
 // Deploy: npx wrangler deploy
+//
+// Two kinds of online table live here:
+//   /ws/v2/...  "Room": the server runs the game (see room.js and js/engines). Used by the games that have been rebuilt.
+//   /ws/...     "RoomLobby": the older relay that just passes messages between phones. Used by the rest, for now.
+import { Room } from "./room.js";
+export { Room };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -40,6 +46,18 @@ export default {
           return new Response(await res.text(), { headers: { ...CORS, "Content-Type": "application/json" } });
         } catch (e) {
           return json({ error: String(e) }, 500);
+        }
+      }
+
+      // ── Is there a table with this code, and what is it playing? ───────────
+      if (path === "/room/info" && request.method === "GET") {
+        const code = (url.searchParams.get("code") || "").toUpperCase().trim();
+        if (!/^[A-Z]{4}$/.test(code)) return json({ exists: false });
+        try {
+          const res = await env.ROOM.get(env.ROOM.idFromName(code)).fetch("https://room/info");
+          return new Response(await res.text(), { headers: { ...CORS, "Content-Type": "application/json" } });
+        } catch (e) {
+          return json({ exists: false });
         }
       }
 
@@ -158,7 +176,19 @@ export default {
       });
     }
 
-    // ── WebSocket multiplayer ─────────────────────────────────────────────────
+    // ── WebSocket: server-run tables ──────────────────────────────────────────
+    if (url.pathname.startsWith("/ws/v2/")) {
+      const create = url.pathname.endsWith("/create");
+      let code = (url.searchParams.get("code") || "").toUpperCase().trim();
+      if (create) code = generateRoomCode();
+      if (!/^[A-Z]{4}$/.test(code)) return new Response("Invalid room code.", { status: 400 });
+      const u = new URL(request.url);
+      u.searchParams.set("code", code);
+      u.searchParams.set("create", create ? "1" : "0");
+      return env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request(u.toString(), request));
+    }
+
+    // ── WebSocket multiplayer (older relay) ───────────────────────────────────
     if (url.pathname.startsWith("/ws/")) {
       let code = (url.searchParams.get("code") || "").toUpperCase().trim();
       const type = url.pathname.includes("create") ? "create" : "join";
@@ -294,18 +324,38 @@ export class GlobalStore {
       return new Response(JSON.stringify(fresh ? rec : null), { headers: { "Content-Type": "application/json" } });
     }
 
+    // The doodle gallery. One value in storage can't be bigger than 2 MB, and a finished game with a dozen drawings can be, so
+    // each game is stored as a small "meta" record plus one record per chain. Games saved before this (one big list under
+    // "gartic_games") are still read, after the newer ones.
     if (url.pathname === "/gartic-gallery") {
-      const games = await this.state.storage.get("gartic_games") || [];
+      const limit = Math.min(parseInt(url.searchParams.get("limit") || "40", 10) || 40, 100);
+      const metas = await this.state.storage.list({ prefix: "gmeta:", reverse: true, limit });
+      const fresh = [];
+      for (const [key, meta] of metas) {
+        const gk = key.slice("gmeta:".length);
+        const keys = Array.from({ length: meta.chainCount || 0 }, (_, i) => `gchain:${gk}:${i}`);
+        const got = keys.length ? await this.state.storage.get(keys) : new Map();
+        fresh.push({ ...meta, chains: keys.map((k) => got.get(k) || []) });
+      }
+      let games = fresh;
+      if (fresh.length < limit) {
+        const old = await this.state.storage.get("gartic_games") || [];
+        games = fresh.concat(old.slice(0, limit - fresh.length));
+      }
       return new Response(JSON.stringify(games), { headers: { "Content-Type": "application/json" } });
     }
 
     if (url.pathname === "/gartic-save" && request.method === "POST") {
       const game = await request.json();
-      if (!game?.id) return new Response("Missing id", { status: 400 });
-      const games = await this.state.storage.get("gartic_games") || [];
-      games.unshift(game); // newest first, NO cap — storage is unlimited
-      await this.state.storage.put("gartic_games", games);
-      return new Response(JSON.stringify({ success: true, total: games.length }), { headers: { "Content-Type": "application/json" } });
+      if (!game?.id || !Array.isArray(game.chains)) return new Response("Missing id", { status: 400 });
+      const at = Date.parse(game.date) || Date.now();
+      const gk = `${String(at).padStart(15, "0")}-${String(game.id).replace(/[^a-z0-9]/gi, "").slice(0, 12)}`;
+      if (await this.state.storage.get(`gmeta:${gk}`)) return new Response(JSON.stringify({ success: true, duplicate: true }), { headers: { "Content-Type": "application/json" } });
+      const { chains, ...meta } = game;
+      const puts = { [`gmeta:${gk}`]: { ...meta, chainCount: chains.length } };
+      chains.forEach((c, i) => { puts[`gchain:${gk}:${i}`] = c; });
+      await this.state.storage.put(puts);
+      return new Response(JSON.stringify({ success: true }), { headers: { "Content-Type": "application/json" } });
     }
 
     // ── Shared Decks ──────────────────────────────────────────────────────────

@@ -3,3 +3,7 @@ node_modules/
 .wrangler/
 wrangler-*.log
 package-lock.json
+tools/out/
+__pycache__/
+*.pyc
+.wr_state_*/

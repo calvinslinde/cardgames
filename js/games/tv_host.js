@@ -3,6 +3,8 @@
 import { el, mount, toast, HTTP_BASE, WS_BASE } from "../ui.js";
 import { icons } from "../icons.js";
 import { renderDiceFaceSVG, playClickTone } from "./dice_hub.js";
+import { roomInfo } from "../net2.js";
+import { starters } from "../registry.js";
 
 
 
@@ -150,7 +152,18 @@ function startAutoconnectMode() {
 
 let excessRoomsWarned = false;
 
-function connectRoom(code, gameId = "") {
+async function connectRoom(code, gameId = "") {
+  // A table the server runs (the rebuilt games) opens as a spectator, in that game's own screen.
+  try {
+    const info = await roomInfo(code);
+    if (info && info.exists && starters[info.game]) {
+      sessionStorage.setItem("lakehouse.pendingJoin", JSON.stringify({ code, game: info.game, ts: Date.now(), watch: true }));
+      resetAll();
+      starters[info.game](goHome);
+      return;
+    }
+  } catch (_) { /* fall back to the older relay below */ }
+
   // Create state holder
   const rState = {
     code,
