@@ -64,6 +64,13 @@ with sync_playwright() as pw:
     da2, db2 = dice_of(a), dice_of(b)
     check('kept dice keep their faces on both phones after the next roll', da2[2:] == da[2:] and da2 == db2, (da, da2, db2))
     check('and they are still marked kept for the next roll', kept_of(a) == [False, False, True, True, True] and kept_of(b) == [False, False, True, True, True], (kept_of(a), kept_of(b)))
+    # v140: the same roll sent twice (a double tap on a slow connection) rolls once on the live server, and the kept dice stay put
+    snap = "() => { const v = __lh.snap.view; return { dice: v.dice.slice(), left: v.rollsLeft }; }"
+    before = a.evaluate(snap)
+    a.evaluate("() => { const v = __lh.snap.view; const m = { type: 'roll', keep: [true, true, true, true, false], at: v.rollSeq }; __lh.client.act(m); __lh.client.act(m); }")
+    settle(2200)
+    after = a.evaluate(snap)
+    check('a roll sent twice rolls once on the live server and keeps the kept dice', after['left'] == before['left'] - 1 and after['dice'][:4] == before['dice'][:4], (before, after))
     btn(a, 'Leave').click(); settle(500)
     try: btn(a, 'Leave table').click(); settle(500)
     except Exception: pass
