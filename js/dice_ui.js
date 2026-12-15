@@ -19,6 +19,9 @@ function svg(tag, attrs) {
 }
 
 function drawFace(s, value) {
+  // a die that already shows this face is left alone: its dots are not rebuilt under a finger that is pressing on it
+  if (s.dataset.face === String(value)) return;
+  s.dataset.face = String(value);
   s.querySelectorAll(".pip, .die-q").forEach((n) => n.remove());
   if (value >= 1 && value <= 6) for (const [cx, cy] of PIPS[value]) s.appendChild(svg("circle", { cx, cy, r: 2.05, class: "pip" }));
   else { const t = svg("text", { x: 12, y: 16.5, "text-anchor": "middle", class: "die-q" }); t.textContent = "?"; s.appendChild(t); }

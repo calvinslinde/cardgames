@@ -62,6 +62,27 @@ check('chance', sc('chance', [1, 2, 3, 4, 6]) === 16);
   throws('a used box cannot be used again', () => act(g, 'Ann', { type: 'score', cat: 'yahtzee' }), 'already used');
 }
 
+// ── a repeated or late roll can never throw away the dice that were kept ────────────────────────────────────────────
+// (a double tap on a slow connection, a message that arrives late, one player on two phones: his 12/15 "sometimes it wouldnt save dice")
+{
+  const g = mk();
+  act(g, 'Ann', { type: 'roll', at: 0 });
+  const first = g.s.dice.slice();
+  throws('a second tap on the first Roll (it names a roll count that has already passed) is refused', () => act(g, 'Ann', { type: 'roll', at: 0 }), 'already made');
+  check('and changes nothing: same dice, still two rolls left', g.s.dice.join('') === first.join('') && g.s.rollsLeft === 2);
+  let code = '';
+  try { act(g, 'Ann', { type: 'roll', at: 0 }); } catch (e) { code = e.code; }
+  check('the refusal is marked stale, so the screen can ignore it quietly', code === 'stale', code);
+  act(g, 'Ann', { type: 'roll', keep: [true, true, true, false, false], at: 1 });
+  check('a roll that names the roll it follows goes through and the kept dice stay put', g.s.dice.slice(0, 3).join('') === first.slice(0, 3).join('') && g.s.rollsLeft === 1);
+  const afterSecond = g.s.dice.join('');
+  throws('the same roll sent twice does not roll again', () => act(g, 'Ann', { type: 'roll', keep: [true, true, true, false, false], at: 1 }), 'already made');
+  check('...the dice are untouched and one roll is still left', g.s.dice.join('') === afterSecond && g.s.rollsLeft === 1);
+  act(g, 'Ann', { type: 'roll', keep: [true, true, true, true, false] });
+  check('screens that send no roll count still work', g.s.rollsLeft === 0);
+  throws('a repeat of the last roll is refused as already made, not as "no rolls left"', () => act(g, 'Ann', { type: 'roll', keep: [true, false, false, false, false], at: 2 }), 'already made');
+}
+
 // ── Yahtzee bonus and Joker ──────────────────────────────────────────────────────────────────────────────────────
 function setup(cells, dice, opt = {}) {
   const g = mk(['Ann'], opt);

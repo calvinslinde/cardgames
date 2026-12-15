@@ -18,8 +18,27 @@ let current = null;
 
 // Which button was just pressed, so an online move can show it was sent while the server's answer is on its way.
 let lastPress = null, lastPressAt = 0;
+// A finger that is down on a button when the screen is redrawn loses its tap: the button it touched is replaced before the finger lifts, so the
+// tap never happens. A redraw therefore waits for the finger to come up (never longer than a moment), then draws whatever is newest.
+let pressedAt = 0;
+const down = new Set();                 // the fingers (or the mouse button) that are down on a button right now
+const afterFinger = new Set();
+const fingerDown = () => down.size > 0 && Date.now() - pressedAt < 1200;
+const flushAfterFinger = () => { const fns = [...afterFinger]; afterFinger.clear(); fns.forEach((f) => f()); };
+function fingerUp(e) {
+  down.delete(e.pointerId);
+  if (down.size) return;                                         // another finger is still pressing
+  pressedAt = 0;
+  if (afterFinger.size) setTimeout(flushAfterFinger, 40);      // the tap's own click runs first
+}
 if (typeof document !== "undefined") {
-  document.addEventListener("pointerdown", (e) => { lastPress = e.target && e.target.closest ? e.target.closest("button") : null; lastPressAt = Date.now(); }, true);
+  document.addEventListener("pointerdown", (e) => {
+    lastPress = e.target && e.target.closest ? e.target.closest("button") : null; lastPressAt = Date.now();
+    if (Date.now() - pressedAt > 1200) down.clear();             // an "up" that never came must not hold the screen for good
+    if (lastPress) { down.add(e.pointerId); pressedAt = lastPressAt; }
+  }, true);
+  document.addEventListener("pointerup", fingerUp, true);
+  document.addEventListener("pointercancel", fingerUp, true);
 }
 
 export function makeGame(cfg) {
@@ -138,7 +157,16 @@ class GameApp {
     this.lastChange = Date.now();
     this.localKey = `lakehouse.local.${cfg.id}`;
     this.tab = store.get(`lakehouse.tab.${cfg.id}`, "local");
+    this.redrawAfterFinger = () => { if (this.disposed) return; if (this.mode === "local") this.drawLocal(); else if (this.mode === "online") this.redrawOnline(); };
     window.__lh = this;   // handy for tests and for debugging on a phone
+  }
+
+  // True when a redraw has to wait because a finger is still down on a button (it is redrawn as soon as the finger is up).
+  holdForFinger() {
+    if (!fingerDown()) return false;
+    afterFinger.add(this.redrawAfterFinger);
+    setTimeout(flushAfterFinger, 1250);      // (a finger that never reports lifting must not freeze the table)
+    return true;
   }
 
   dispose() {
@@ -394,6 +422,7 @@ class GameApp {
 
   drawLocal() {
     if (this.disposed || !this.local) return;
+    if (this.holdForFinger()) return;
     const g = this.local;
     const actor = g.actor;
     const view = g.view();
@@ -431,7 +460,7 @@ class GameApp {
       .on("status", () => { if (this.client === c && this.snap) this.redrawOnline(); })
       .on("fatal", (m) => { if (this.client === c) this.onFatal(m, { code, create, watch }); })
       .on("eph", (m) => { if (this.client === c && this.ephHandler) this.ephHandler(m); })
-      .on("err", (m) => toast(m.msg));
+      .on("err", (m) => { if (m.code !== "stale") toast(m.msg); });      // (a repeat of a move that already happened is not worth a message)
     this.show("connecting", [
       this.topbar(this.cfg.title, () => { c.close(); this.renderSetup(); }, "Cancel", false),
       el("div", { className: "panel center" }, [
@@ -455,6 +484,7 @@ class GameApp {
   redrawOnline() {
     const s = this.snap;
     if (!s || this.disposed) return;
+    if (this.holdForFinger()) return;
     if (s.phase === "lobby") this.drawLobby(s);
     else this.drawOnlineGame(s);
   }

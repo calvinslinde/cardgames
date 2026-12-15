@@ -180,6 +180,9 @@ export function reduce(s, a, ctx) {
     case "roll": {
       requireTurn(s, ctx);
       ensure(!s.physical, "This game uses real dice: enter what you rolled.");
+      // `at` is the roll count the player was looking at when they pressed Roll. A roll that was meant for an earlier moment of the turn
+      // (a double tap, a message that arrives late, the same player on two phones) is refused, so it can never throw away dice that were kept.
+      ensure(a.at === undefined || a.at === s.rollSeq, "That roll was already made.", "stale");
       ensure(s.rollsLeft > 0, "No rolls left: pick a box on the scorecard.");
       if (!s.rolled) {
         s.dice = s.dice.map(() => rollDie(ctx.rng));

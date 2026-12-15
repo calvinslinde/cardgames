@@ -1,7 +1,7 @@
 // Yahtzee: the screen. The rules live in js/engines/yahtzee.js (the same file the online server runs), so a move that
 // isn't legal simply can't be made: no keeping dice before the first roll, no rolling with every die kept, no reset.
 // The page itself carries no instructions; they are behind the "?" in the top right.
-import { el, toast } from "../ui.js";
+import { el, toast, store } from "../ui.js";
 import { icons } from "../icons.js";
 import { makeGame, turnBanner, podium } from "../gamekit.js";
 import * as Y from "../engines/yahtzee.js";
@@ -19,8 +19,43 @@ let viewTurn = -1;
 let lastSeq = -1;
 let lastMove = -1;
 let inkNow = null;       // the box to ink in on this redraw: { by, cat, col }
+let keepGame = "";       // which table the marks on the dice belong to
+let diceBtns = [];       // the die buttons on screen now, so a tap can mark one without redrawing the whole screen
+let rollBtn = null;      // the Roll button on screen now
+let curView = null;      // the view they were drawn from
+let rollSent = { seq: -1, at: 0 };   // the roll just sent from this moment of the turn: a second tap must not send it again
+const KEEP_STORE = "lakehouse.yz.keep";
 
-function resetUi() { sel = null; inkNow = null; viewTurn = -1; keep = [false, false, false, false, false]; keepKey = ""; entered = [0, 0, 0, 0, 0]; enteredKey = ""; viewing = null; lastMove = -1; anim.stop(); anim.seq = null; }
+function resetUi() {
+  sel = null; inkNow = null; viewTurn = -1; keep = [false, false, false, false, false]; keepKey = ""; keepGame = ""; entered = [0, 0, 0, 0, 0]; enteredKey = ""; viewing = null; lastMove = -1;
+  diceBtns = []; rollBtn = null; curView = null; rollSent = { seq: -1, at: 0 }; store.del(KEEP_STORE);
+  anim.stop(); anim.seq = null;
+}
+
+// The marks on the dice are the player's own taps, so they are looked after carefully. Tapping a die marks it on screen at once and does not
+// redraw the page (a redraw is what used to swallow taps), the roll button's count follows, and the marks are written down so that a reload or
+// a phone that was put to sleep brings them back. The roll that is sent carries the marks as they are at that moment.
+const noMarks = () => [false, false, false, false, false];
+function startingMarks(v, game, turn) {
+  if (!v.rolled || v.physical) return noMarks();
+  const saved = store.get(KEEP_STORE, null);
+  if (saved && saved.game === game && saved.turn === turn && saved.dice === v.dice.join("") && Array.isArray(saved.keep) && saved.keep.length === 5) return saved.keep.map(Boolean);
+  return Array.isArray(v.held) ? v.held.map(Boolean) : noMarks();
+}
+function saveMarks() { if (curView) store.set(KEEP_STORE, { game: keepGame, turn: keepKey, dice: curView.dice.join(""), keep: keep.slice() }); }
+function rollText(v) {
+  const kept = keep.filter(Boolean).length;
+  return !v.rolled || kept === 5 ? "Roll" : `Roll ${5 - kept}`;
+}
+function paintMarks() {
+  diceBtns.forEach((b, i) => { if (!b.isConnected) return; b.classList.toggle("kept", !!keep[i]); b.setAttribute("aria-pressed", keep[i] ? "true" : "false"); });
+  if (rollBtn && rollBtn.isConnected && curView) { rollBtn.disabled = anim.active || keep.every(Boolean); rollBtn.textContent = rollText(curView); }
+}
+function toggleDie(i) {
+  // once Roll has been sent, the dice on screen are the ones being thrown away: marks go on the new roll, which is about to arrive
+  if (curView && rollSent.seq === curView.rollSeq && Date.now() - rollSent.at < 1200) return;
+  keep[i] = !keep[i]; saveMarks(); paintMarks();
+}
 
 function render(ui) {
   const v = ui.view;
@@ -35,15 +70,17 @@ function render(ui) {
     lastMove = v.last.seq;
   } else lastMove = 0;
 
-  if (v.phase === "done") return renderDone(ui);
+  if (v.phase === "done") { store.del(KEEP_STORE); return renderDone(ui); }
 
   const players = v.players;
   const turnName = players[v.turn];
   const mine = ui.canAct;
   const turnKey = `${v.turn}:${v.rollSeq}`;
   // The dice kept for a roll stay kept for the next one (tap a die to let it go), so rolling again never throws away dice you meant to keep.
-  // After a reload or a rejoin the same marks come back from the saved roll (v.held).
-  if (keepKey !== turnKey) { keep = v.rolled && !v.physical && Array.isArray(v.held) ? v.held.map(Boolean) : [false, false, false, false, false]; keepKey = turnKey; }
+  // After a reload or a rejoin the same marks come back: the ones tapped but not rolled yet from where they were written down, otherwise the saved roll (v.held).
+  const game = (ui.local ? "local" : (ui.snap && ui.snap.code) || "") + "|" + v.players.join(",");
+  if (keepKey !== turnKey || keepGame !== game) { keep = startingMarks(v, game, turnKey); keepKey = turnKey; keepGame = game; }
+  curView = v; rollBtn = null;
   if (enteredKey !== String(v.turn)) { entered = v.rolled ? v.dice.slice() : [0, 0, 0, 0, 0]; enteredKey = String(v.turn); }
   if (viewing === null || viewing >= players.length || viewTurn !== v.turn) { viewing = v.turn; viewTurn = v.turn; }   // the card follows whoever is playing
 
@@ -70,17 +107,19 @@ function render(ui) {
         }));
         continue;
       }
-      const choosing = mine && v.rolled && v.rollsLeft > 0 && settled;
+      // Dice can be marked from the moment the roll lands on the table, not only once the animation has finished.
+      const choosing = mine && v.rolled && v.rollsLeft > 0;
       const wasKept = v.held[i] && v.rolled;
       row.appendChild(dieButton(v.dice[i], {
         kept: choosing ? keep[i] : wasKept && v.rollsLeft < 3,
-        onTap: choosing ? () => { keep[i] = !keep[i]; ui.redraw(); } : null,
+        onTap: choosing ? () => toggleDie(i) : null,
         disabled: !choosing,
       }));
     }
     return row;
   };
   const diceNode = buildDice();
+  diceBtns = v.physical ? [] : [...diceNode.children];
   rollerPanel.appendChild(diceNode);
 
   // one line under the dice: rolls left, and the button
@@ -91,14 +130,22 @@ function render(ui) {
     const same = all && v.rolled && entered.join() === v.dice.join();
     foot.appendChild(el("button", { className: "btn", type: "button", disabled: !all || same, text: v.rolled ? (same ? "Dice entered" : "Update dice") : "Use these dice", onClick: () => ui.act({ type: "set_dice", dice: entered.slice() }) }));
   } else if (!v.physical && mine && v.rollsLeft > 0) {
-    const keptCount = keep.filter(Boolean).length;
-    const allKept = keptCount === 5;
-    foot.appendChild(el("button", {
-      className: "btn", type: "button", disabled: !settled || allKept,
-      text: !v.rolled ? "Roll" : allKept ? "Roll" : `Roll ${5 - keptCount}`,
-      // (the kept marks are not cleared here: if the move does not go through, they are still there; the new roll sets them from what was kept)
-      onClick: () => { ui.act(v.rolled ? { type: "roll", keep: keep.slice() } : { type: "roll" }); },
-    }));
+    const btn = el("button", {
+      className: "btn", type: "button", disabled: !settled || keep.every(Boolean),
+      text: rollText(v),
+      // (the kept marks are not cleared here: if the move does not go through, they are still there; the new roll sets them from what was kept.
+      // `at` says which roll this one follows, so the table can tell a repeat of the same tap from a new roll.)
+      onClick: () => {
+        if (rollSent.seq === v.rollSeq && Date.now() - rollSent.at < 1200) return;        // that roll is already on its way
+        rollSent = { seq: v.rollSeq, at: Date.now() };
+        const ok = ui.act(v.rolled ? { type: "roll", keep: keep.slice(), at: v.rollSeq } : { type: "roll", at: v.rollSeq });
+        if (ok === false) rollSent = { seq: -1, at: 0 }; else store.del(KEEP_STORE);
+      },
+    });
+    foot.appendChild(btn);
+    rollBtn = btn;
+    // the button wakes up the moment the dice have landed, whether or not the screen is redrawn then
+    if (anim.active) setTimeout(() => { if (rollBtn === btn) paintMarks(); }, Math.max(0, anim.until - Date.now()) + 5);
   }
   rollerPanel.appendChild(foot);
   // the only thing worth saying here: why some boxes are locked
