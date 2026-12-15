@@ -12,6 +12,7 @@ import { RoomClient, listRooms } from "./net2.js";
 import { LocalGame } from "./local.js";
 import { cleanName, sameName } from "./engines/core.js";
 import { clickTone } from "./dice_ui.js";
+import { nav } from "./registry.js";
 
 let current = null;
 
@@ -172,15 +173,20 @@ class GameApp {
 
   // ── Top bar ─────────────────────────────────────────────────────────────────────────────────────────────────────
   topbar(title, onBack, backLabel = "Back", help = true) {
+    // On the right: a house button that goes straight to the main menu from anywhere in a game, and the ? with the rules.
+    const right = [
+      el("button", { className: "home-btn", type: "button", "aria-label": "Main menu", title: "Main menu", onClick: () => this.mainMenu() }, [
+        el("span", { style: "width:18px; height:18px; display:inline-block;" }, [icons.house()]),
+      ]),
+    ];
+    if (help && this.cfg.rules && this.cfg.rules.length) right.push(helpButton(() => this.showHelp()));
     return el("div", { className: "topbar" }, [
       el("button", { className: "back", type: "button", onClick: onBack }, [
         el("span", { style: "width:16px; height:16px; display:inline-block;" }, [icons.back()]),
         el("span", { text: backLabel }),
       ]),
       el("div", { className: "title" + (barTitle(title).length > 17 ? " long" : ""), text: barTitle(title) }),
-      help && this.cfg.rules && this.cfg.rules.length
-        ? helpButton(() => this.showHelp())
-        : el("span", { style: "width:64px" }),
+      el("div", { className: "topbar-right" }, right),
     ]);
   }
 
@@ -188,6 +194,18 @@ class GameApp {
   showHelp() { showHelpSheet(this.cfg.title, this.cfg.rules, this.cfg.helpExtra); }
 
   exit() { this.dispose(); this.home(); }
+
+  // The main menu, straight from anywhere in a game. (The button on the left goes back one step, to the game list.)
+  async mainMenu() {
+    const go = () => { this.dispose(); (nav.main || this.home)(); };
+    if (this.mode === "online" && this.client) {
+      const ok = await sheet("Leave this table and go to the main menu? Your seat will be played for you, and you can rejoin with the same name.", "Main menu", "Stay");
+      if (ok) { this.client.leave(); go(); }
+    } else if (this.mode === "local" && this.local && !this.local.done) {
+      const ok = await sheet("Go to the main menu? Your game is saved, and you can pick it up again from this game's start screen.", "Main menu", "Stay");
+      if (ok) go();
+    } else go();
+  }
 
   // Back to wherever the player was (the setup screen, or the online lobby), e.g. after a side screen.
   back() { if (this.mode === "online" && this.snap) this.redrawOnline(); else this.renderSetup(); }
@@ -239,7 +257,7 @@ class GameApp {
 
   renderResume(saved) {
     this.show("resume", [
-      this.topbar(this.cfg.title, () => this.exit(), "Home", false),
+      this.topbar(this.cfg.title, () => this.exit(), "Back", false),
       el("div", { className: "panel center" }, [
         el("h2", { text: "Game in progress" }),
         el("p", { className: "muted", text: saved.players.join(", ") }),
@@ -382,13 +400,13 @@ class GameApp {
     const hand = this.cfg.handoff && !g.done ? this.cfg.handoff(view, g.state) : null;
     if (hand && this.coverKey !== hand.key) { this.drawCover(hand); return; }
     const ui = this.makeUI({ local: true, me: actor, view, snap: null });
-    this.draw(ui, "game", `${this.cfg.title}`, () => this.askLeave(), "Home");
+    this.draw(ui, "game", `${this.cfg.title}`, () => this.askLeave(), "Back");
   }
 
   // "Pass the phone to X": hides secret information between turns.
   drawCover(hand) {
     this.show("cover", [
-      this.topbar(this.cfg.title, () => this.askLeave(), "Home", false),
+      this.topbar(this.cfg.title, () => this.askLeave(), "Back", false),
       el("div", { className: "panel center cover" }, [
         el("div", { className: "cover-emoji", text: "🤫" }),
         el("h2", { text: "Pass the phone" }),
@@ -614,7 +632,7 @@ class GameApp {
     if (ui.local) {
       return el("div", { className: "done-bar" }, [
         el("button", { className: "btn", type: "button", text: "Play again", onClick: () => this.startLocal(this.local.players, this.local.options) }),
-        el("button", { className: "btn ghost", type: "button", text: "Home", onClick: () => { this.local.clear(); this.exit(); } }),
+        el("button", { className: "btn ghost", type: "button", text: "Main menu", onClick: () => { this.local.clear(); this.dispose(); (nav.main || this.home)(); } }),
       ]);
     }
     return el("div", { className: "done-bar" }, [

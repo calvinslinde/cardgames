@@ -53,9 +53,22 @@ check('four of a kind and a pair is not a special', ss(2, 2, 2, 2, 3, 3) === 0);
   check('rollSeq unchanged by refused roll', g.s.rollSeq === rs);
 }
 {
-  const g = mk(); g.s.onBoard[0] = true; table(g, [1, 5, 2, 3, 4, 6]);   // sorted: 1 2 3 4 5 6
-  act(g, 'Ann', { type: 'bank', keep: [0, 4] });
-  check('bank adds the kept dice and passes the turn', g.s.totals[0] === 150 && g.s.turn === 1 && g.s.history[0].join() === '150');
+  const g = mk(); g.s.onBoard[0] = true; table(g, [1, 5, 2, 2, 3, 4]);   // sorted: 1 2 2 3 4 5: only the 1 and the 5 score
+  act(g, 'Ann', { type: 'bank', keep: [0, 5] });
+  check('bank adds the scoring dice and passes the turn', g.s.totals[0] === 150 && g.s.turn === 1 && g.s.history[0].join() === '150');
+}
+{
+  // banking takes every scoring die on the table, picked or not
+  const g = mk(); g.s.onBoard[0] = true; table(g, [1, 1, 1, 5, 2, 3]);
+  act(g, 'Ann', { type: 'bank', keep: [3] });                                // the player only touched the 5
+  check('bank takes the points of every scoring die on the table, not only the ones picked', g.s.totals[0] === 1050 && g.s.history[0].join() === '1050');
+  check('and says what it took', g.s.event.type === 'bank' && g.s.event.score === 1050 && g.s.event.kept.length === 4 && g.s.event.dice.length === 6);
+  const h = mk(); h.s.onBoard[0] = true; table(h, [1, 5, 2, 3, 4, 6]);
+  act(h, 'Ann', { type: 'bank' });
+  check('banking with nothing picked still takes everything (a straight is 1500)', h.s.totals[0] === 1500);
+  const k = mk(); table(k, [2, 2, 2, 3, 4, 6], { score: 300, left: 5, set: [1, 1] });
+  act(k, 'Ann', { type: 'bank' });
+  check('points already set aside are added to what is on the table (300 + 200)', k.s.totals[0] === 500 && k.s.event.pot === 300 && k.s.event.set.length === 2);
 }
 {
   const g = mk(); table(g, [1, 2, 3, 4, 6, 6]);

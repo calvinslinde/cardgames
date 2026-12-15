@@ -179,7 +179,7 @@ function rollTable(s, ctx) {
     const p = s.turn;
     s.history[p].push(0);
     s.last = null;
-    announce(s, { type: "farkle", by: s.players[p], dice: s.t.dice.slice(), lost: s.t.score });
+    announce(s, { type: "farkle", by: s.players[p], dice: s.t.dice.slice(), set: s.t.set.slice(), lost: s.t.score });
     endTurn(s);
   }
 }
@@ -218,13 +218,12 @@ export function reduce(s, a, ctx) {
       ensure(!s.physical, "This game uses real dice: log the turn's points instead.");
       ensure(s.t.rolled, "Roll first.");
       const p = s.turn;
-      let total = s.t.score;
-      let left = s.t.left;
-      if (Array.isArray(a.keep) && a.keep.length) {
-        const k = checkedKeep(s, a.keep);
-        total += k.score;
-        left -= k.idx.length;
-      }
+      // Banking ends the turn, so every die on the table that scores comes with you whether you tapped it or not:
+      // leaving points behind could never help. (Rolling on still uses only the dice you pick.)
+      const info = analyze(s.t.dice);
+      const kept = info.bestKeep;
+      const total = s.t.score + info.bestScore;
+      const left = s.t.left - kept.length;
       ensure(total > 0, "Set aside a scoring die before you bank.");
       ensure(s.onBoard[p] || total >= ON_BOARD, `You need ${ON_BOARD} in one turn to get on the board.`);
       s.totals[p] += total;
@@ -232,7 +231,7 @@ export function reduce(s, a, ctx) {
       s.history[p].push(total);
       const unrolled = left === 0 ? 6 : left;
       s.last = s.piggyRule && unrolled >= 1 && unrolled <= 5 ? { name: s.players[p], score: total, left: unrolled } : null;
-      announce(s, { type: "bank", by: s.players[p], score: total });
+      announce(s, { type: "bank", by: s.players[p], score: total, dice: s.t.dice.slice(), kept, set: s.t.set.slice(), pot: s.t.score });
       noteFinal(s, p);
       endTurn(s);
       return;

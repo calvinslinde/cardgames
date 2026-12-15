@@ -291,7 +291,7 @@ function handleRoomRelay(rState, action, sender) {
 // ── TV Layout Orchestrator (Full & Split-Screen views) ───────────────────────────
 function renderTVLayout() {
   const container = el("div", {
-    style: "display:flex; flex-direction:column; min-height:100vh; width:100%; background:#05141a;"
+    style: "display:flex; flex-direction:column; min-height:calc(100vh / var(--z, 1)); width:100%; background:#05141a;"
   });
 
   const header = tvTopbar(

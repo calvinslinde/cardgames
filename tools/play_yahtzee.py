@@ -44,7 +44,8 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     check('the page carries no instruction text', not re.search(r'Three rolls a turn|Tap the dice you want|Pick a box|Keep the dice you like', page_text), page_text[:300])
     check('a ? help button sits in the top right', a.page.get_by_role('button', name='How to play').count() == 1)
     box = a.page.locator('.yz-roller').bounding_box()
-    check('the dice panel is compact (under 115px tall)', box['height'] < 115, box)
+    zoom = a.page.evaluate("parseFloat(document.documentElement.style.zoom) || 1")      # big screens scale the whole page
+    check('the dice panel is compact (under 115px tall)', box['height'] < 115 * zoom + 1, [box, zoom])
     a.shot('yz_local_start')
     a.page.get_by_role('button', name='Roll', exact=True).click(); settle(a, 1400)
     v1 = dice_vals(a)
@@ -89,7 +90,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
         play_turn(a, rolls=1 + (turns % 3)); turns += 1
     check('a whole two-player game finishes', a.has('wins!') or a.has('A tie'), (turns, a.text()[:200]))
     a.shot('yz_local_done')
-    check('game over offers play again and home', any('Play again' in n for n in buttons(a)) and any(n == 'Home' for n in buttons(a)), buttons(a))
+    check('game over offers play again and the main menu', any('Play again' in n for n in buttons(a)) and any(n == 'Main menu' for n in buttons(a)), buttons(a))
     check('local game: no script errors', report([a]) == 0)
 
     # ───────────────────────── online, two phones ─────────────────────────

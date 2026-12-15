@@ -12,7 +12,7 @@ import { pullFromCloud } from "./cloud_sync.js";
 import * as gartic from "./gartic.js";
 import * as gallery from "./gallery.js";
 import { icons } from "./icons.js";
-import { starters } from "./registry.js";
+import { starters, nav } from "./registry.js";
 import { start as startYahtzee } from "./games/yahtzee.js";
 import { start as startFarkle } from "./games/farkle.js";
 import { start as startLiarsDice } from "./games/liars_dice.js";
@@ -101,6 +101,7 @@ const GAME_STARTERS = {
         };
 
 Object.assign(starters, GAME_STARTERS);
+nav.main = () => home();
 
 const GAMES = [
   {

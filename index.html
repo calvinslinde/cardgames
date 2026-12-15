@@ -16,6 +16,22 @@
   <link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
 
   <link rel="stylesheet" href="styles.css" />
+  <script>
+    // Big screens (tablet, laptop, monitor): zoom the whole page up so dice, cards and text are comfortable at any size. Phones stay at 1.
+    // (The styles read --z to turn viewport units back into real ones.)
+    (function () {
+      function scale() {
+        var w = innerWidth, h = innerHeight, z = 1;
+        if (Math.min(w, h) >= 600 && 'zoom' in document.documentElement.style) {
+          z = w > h * 1.15 ? Math.min(w / 900, h / 560) : Math.min(w / 540, h / 760);
+          z = Math.max(1, Math.min(2.2, Math.round(z * 20) / 20));
+        }
+        document.documentElement.style.zoom = z === 1 ? '' : String(z);
+        document.documentElement.style.setProperty('--z', String(z));
+      }
+      scale(); addEventListener('resize', scale); addEventListener('orientationchange', scale);
+    })();
+  </script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -32,7 +48,7 @@
        can't block its own update. Bumped alongside APP_VERSION each release. -->
   <script>
   (function(){
-    var V="136";
+    var V="137";
     if(localStorage.getItem("lh_cleared")!==V&&"serviceWorker"in navigator){
       navigator.serviceWorker.getRegistrations().then(function(r){
         return Promise.all(r.map(function(s){return s.unregister();}));

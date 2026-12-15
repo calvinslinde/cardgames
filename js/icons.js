@@ -31,6 +31,10 @@ function createSvg(paths, extraStyle = "") {
 }
 
 export const icons = {
+  house: () => createSvg([
+    { tag: "path", d: "M3 11.5L12 4l9 7.5" },
+    { tag: "path", d: "M5.5 10v10h4.5v-6h4v6h4.5V10" }
+  ]),
   family: () => createSvg([
     { tag: "path", d: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" },
     { tag: "circle", cx: "9", cy: "7", r: "4" },

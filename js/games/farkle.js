@@ -6,7 +6,7 @@ import { icons } from "../icons.js";
 import { makeGame, turnBanner, podium } from "../gamekit.js";
 import * as F from "../engines/farkle.js";
 import { dieButton, RollAnimator, rollTotalMs } from "../dice_ui.js";
-import { changed, countUp } from "../fx.js";
+import { changed, countUp, forget } from "../fx.js";
 
 const anim = new RollAnimator();
 let pick = [];            // dice on the table (by position) the player has tapped to set aside
@@ -15,15 +15,23 @@ let lastEvent = -1;
 let lastSeq = -1;
 let points = "";          // real-dice mode: the turn's points typed in
 let fxNow = null;         // the event to play an effect for on this redraw (a bank, a farkle)
+let hold = null;          // { ev, until, tumble } while the table is still looking at the roll that went wrong (or the bank that just happened)
+let holdTimer = null;
 
-function resetUi() { pick = []; pickKey = ""; lastEvent = -1; points = ""; fxNow = null; anim.stop(); anim.seq = null; }
+function resetUi() {
+  pick = []; pickKey = ""; lastEvent = -1; points = ""; fxNow = null; anim.stop(); anim.seq = null;
+  hold = null; clearTimeout(holdTimer);
+  forget("fk.total.");                         // a new game starts every score from zero, not from the last game's total
+}
 
 const fmt = (n) => Math.round(Number(n)).toLocaleString("en-US");
 
 function announce(ui, v) {
   const ev = v.event;
-  if (!ev) { lastEvent = 0; return; }
+  if (!ev) { lastEvent = 0; return null; }
+  let fresh = null;
   if (lastEvent >= 0 && ev.seq > lastEvent) {
+    fresh = ev;
     const me = !ui.local && ev.by === ui.me;
     if (ev.type === "farkle") toast(`💥 ${me ? "You" : ev.by} farkled${ev.lost ? ` and lost ${fmt(ev.lost)}` : ""}!`);
     else if (ev.type === "bank") { if (!me) toast(`${ev.by} banked ${fmt(ev.score)}`); }
@@ -31,13 +39,58 @@ function announce(ui, v) {
     else if (ev.type === "hot") toast("🔥 Hot dice! Roll all six again.");
   }
   lastEvent = ev.seq;
+  return fresh;
+}
+
+// A bad roll (or a bank) stays on the table for a moment before the next player's turn replaces it, so everyone sees what happened.
+const HOLD_FARKLE_MS = 1700, HOLD_BANK_MS = 1500;
+function startHold(ui, v, ev) {
+  const tumble = ev.type === "farkle" && !v.physical && ev.dice && ev.dice.length > 0;
+  const ms = (ev.type === "farkle" ? HOLD_FARKLE_MS : HOLD_BANK_MS) + (tumble ? rollTotalMs(ev.dice.length) : 0);
+  hold = { ev, until: Date.now() + ms, tumble };
+  anim.fresh(v.rollSeq);
+  if (tumble) anim.begin(rollTotalMs(ev.dice.length));
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => { hold = null; ui.redraw(); }, ms + 30);
+}
+
+// The roll that went wrong, tumbling and then lying there with a verdict; or the bank that just happened.
+function holdView(ui, v) {
+  const ev = hold.ev;
+  const bust = ev.type === "farkle";
+  const nodes = [turnBanner(bust ? `${ev.by} farkled!` : `${ev.by} banked ${fmt(ev.score)}`, false)];
+  const panel = el("div", { className: `panel center tray fk-panel fk-hold ${bust ? "bust" : "bank"}` });
+  if (ev.set && ev.set.length) {
+    panel.appendChild(el("div", { className: "fk-locked" }, [
+      el("span", { className: "fk-locked-label", text: bust ? `Set aside ${fmt(ev.lost)}: lost` : `Set aside ${fmt(ev.pot)}` }),
+      el("span", { className: "fk-mini" }, ev.set.map((d) => dieButton(d, { size: "small", set: true, disabled: true }))),
+    ]));
+  }
+  const dice = ev.dice || [];
+  if (dice.length) {
+    const row = el("div", { className: "dice-row fk-table" });
+    dice.forEach((d, i) => row.appendChild(dieButton(d, { disabled: true, dim: false, kept: !bust && (ev.kept || []).includes(i) })));
+    panel.appendChild(row);
+    if (anim.active && hold.tumble) anim.play(row, dice.map(() => true), dice, () => ui.redraw());
+  }
+  const landed = !anim.active;
+  if (landed) {
+    panel.appendChild(el("div", { className: `fk-verdict ${bust ? "bust shake" : "bank"}` }, bust
+      ? [el("strong", { text: "FARKLE" }), el("span", { text: ev.lost ? `Nothing scores. ${fmt(ev.lost)} lost.` : "Nothing scores." })]
+      : [el("strong", { text: `+${fmt(ev.score)}` }), el("span", { text: "banked" })]));
+  }
+  nodes.push(panel, standings(v, v.players.indexOf(ev.by)));
+  return nodes;
 }
 
 function render(ui) {
   const v = ui.view;
   if (v.seq < lastSeq) resetUi();
   lastSeq = v.seq;
-  announce(ui, v);
+  const freshEvent = announce(ui, v);
+  if (freshEvent && !v.physical && (freshEvent.type === "farkle" || freshEvent.type === "bank")) startHold(ui, v, freshEvent);   // real dice: there is no roll to look at, so no pause
+  if (hold && Date.now() < hold.until) return holdView(ui, v);
+  if (hold) hold = null;
   if (v.phase === "done") return renderDone(ui);
 
   const p = v.turn;
@@ -69,13 +122,6 @@ function render(ui) {
     if (row) anim.play(row, v.t.dice.map(() => true), v.t.dice, () => ui.redraw());
   }
 
-  // last farkle, so the table can see what went wrong
-  if (v.event && v.event.type === "farkle" && v.event.dice && v.event.dice.length) {
-    nodes.push(el("div", { className: "fk-lastroll" + (fxNow && fxNow.type === "farkle" ? " shake" : "") }, [
-      el("span", { text: `${v.event.by} farkled:` }),
-      el("span", { className: "fk-mini" }, v.event.dice.map((d) => dieButton(d, { size: "small", disabled: true }))),
-    ]));
-  }
   nodes.push(standings(v));
   return nodes;
 }
@@ -102,18 +148,20 @@ function virtualPanel(ui, v, panel, mine, settled) {
   const p = v.turn;
   const selVals = pick.map((i) => t.dice[i]);
   const selScore = F.selectionScore(selVals);
-  const total = t.score + selScore;
   const diceAfter = t.left - pick.length === 0 ? 6 : t.left - pick.length;
-
-  // what's already set aside this turn
-  if (t.score > 0) {
-    panel.appendChild(el("div", { className: "fk-locked" }, [
-      el("span", { className: "fk-locked-label", text: `Set aside ${fmt(t.score)}${t.piggy ? " · piggyback" : ""}` }),
-      el("span", { className: "fk-mini" }, t.set.map((d) => dieButton(d, { size: "small", set: true, disabled: true }))),
-    ]));
-  }
+  // everything on the table that scores comes along when you bank, tapped or not; this number is what Bank will put in your total
+  const info = t.rolled ? F.analyze(t.dice) : null;
+  const onTable = info ? info.bestScore : 0;
+  const bankTotal = t.score + onTable;
 
   if (!t.rolled) {
+    // what's already set aside this turn (a piggyback)
+    if (t.score > 0) {
+      panel.appendChild(el("div", { className: "fk-locked" }, [
+        el("span", { className: "fk-locked-label", text: `Set aside ${fmt(t.score)}${t.piggy ? " · piggyback" : ""}` }),
+        el("span", { className: "fk-mini" }, t.set.map((d) => dieButton(d, { size: "small", set: true, disabled: true }))),
+      ]));
+    }
     panel.appendChild(el("div", { className: "dice-row fk-table" }, Array.from({ length: t.left }, () => dieButton(0, { disabled: true }))));
     if (mine) {
       panel.appendChild(el("button", { className: "btn", type: "button", disabled: !settled, text: `Roll ${t.left}`, onClick: () => ui.act({ type: "roll" }) }));
@@ -128,14 +176,27 @@ function virtualPanel(ui, v, panel, mine, settled) {
     return;
   }
 
+  // the pot: always the same number the Bank button will bank, for everyone watching and for the player
+  if (settled) {
+    panel.appendChild(el("div", { className: "fk-pot" }, [
+      el("div", { className: "fk-pot-main" }, [el("span", { className: "fk-pot-label", text: "This turn" }), el("strong", { className: "fk-pot-num", text: fmt(bankTotal) })]),
+      el("div", { className: "fk-pot-sub", text: `${fmt(t.score)} set aside${t.piggy ? " (piggyback)" : ""} + ${fmt(onTable)} on the table` }),
+    ]));
+  }
+  if (t.score > 0 && t.set.length) {
+    panel.appendChild(el("div", { className: "fk-locked" }, [
+      el("span", { className: "fk-locked-label", text: "Set aside" }),
+      el("span", { className: "fk-mini" }, t.set.map((d) => dieButton(d, { size: "small", set: true, disabled: true }))),
+    ]));
+  }
   panel.appendChild(tableDice(ui, v, mine, anim.active));
   if (!mine) return;
 
   if (pick.length && !selScore) panel.appendChild(el("p", { className: "yz-note bad", text: "Every die you set aside has to score." }));
 
   const canRoll = settled && selScore > 0;
-  const needsBoard = !v.onBoard[p] && total < F.ON_BOARD;
-  const canBank = settled && total > 0 && !needsBoard;
+  const needsBoard = !v.onBoard[p] && bankTotal < F.ON_BOARD;
+  const canBank = settled && bankTotal > 0 && !needsBoard;
   panel.appendChild(el("div", { className: "fk-actions" }, [
     el("button", {
       className: "btn", type: "button", disabled: !canRoll,
@@ -144,11 +205,11 @@ function virtualPanel(ui, v, panel, mine, settled) {
     }),
     el("button", {
       className: "btn success", type: "button", disabled: !canBank,
-      text: total > 0 ? `Bank ${fmt(total)}` : "Bank",
-      onClick: () => { const k = pick.slice(); pick = []; ui.act({ type: "bank", keep: k }); },
+      text: bankTotal > 0 ? `Bank ${fmt(bankTotal)}` : "Bank",
+      onClick: () => { pick = []; ui.act({ type: "bank" }); },
     }),
   ]));
-  if (settled && total > 0 && needsBoard) panel.appendChild(el("p", { className: "yz-note", text: `${F.ON_BOARD} needed to get on the board` }));
+  if (settled && bankTotal > 0 && needsBoard) panel.appendChild(el("p", { className: "yz-note", text: `${F.ON_BOARD} needed to get on the board` }));
 }
 
 function physicalPanel(ui, v, panel, mine) {
@@ -169,12 +230,13 @@ function physicalPanel(ui, v, panel, mine) {
   if (needsBoard) panel.appendChild(el("p", { className: "yz-note", text: `${F.ON_BOARD} needed to get on the board` }));
 }
 
-function standings(v) {
+function standings(v, lit) {
+  const active = lit === undefined || lit < 0 ? v.turn : lit;
   return el("div", { className: "panel fk-standings" }, v.players.map((name, i) => {
     const total = el("div", { className: "fk-total" });
     countUp(`fk.total.${i}`, total, v.totals[i], 900, fmt);
     const flash = fxNow && fxNow.type === "bank" && fxNow.by === name;
-    return el("div", { className: "fk-row" + (i === v.turn ? " active" : "") + (flash ? " flash" : "") }, [
+    return el("div", { className: "fk-row" + (i === active ? " active" : "") + (flash ? " flash" : "") }, [
       el("div", { className: "fk-name" }, [
         el("div", { style: "display:flex; align-items:center; gap:8px;" }, [
           el("strong", { text: name }),

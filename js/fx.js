@@ -17,7 +17,8 @@ export function isNew(key, value) {
   seen.set(key, value);
   return prev !== value;
 }
-export function forget(prefix) { for (const k of [...seen.keys()]) if (k.startsWith(prefix)) seen.delete(k); }
+// Forget what was seen and the numbers shown under keys that start with this prefix (a new game counts up from zero, not from the last game's total).
+export function forget(prefix) { for (const k of [...seen.keys()]) if (k.startsWith(prefix)) seen.delete(k); for (const k of [...shown.keys()]) if (k.startsWith(prefix)) shown.delete(k); }
 
 // Counts a number up (or down) so a changing score feels earned rather than snapping.
 export function tween(node, from, to, ms = 700, fmt = (n) => String(Math.round(n))) {
