@@ -48,6 +48,14 @@ with sync_playwright() as pw:
     da = a.evaluate("() => [...document.querySelectorAll('.die')].map(d => d.querySelectorAll('.pip').length)")
     db = b.evaluate("() => [...document.querySelectorAll('.die')].map(d => d.querySelectorAll('.pip').length)")
     check('a roll on one phone shows the same dice on the other', da == db and sum(da) > 0, (da, db))
+    # v139: keep three dice, roll the other two: the kept dice keep their faces and stay marked as kept, on both phones
+    for i in (2, 3, 4): a.locator('.yz-roller .die').nth(i).click()
+    btn(a, 'Roll 2', exact=True).click(); settle(2200)
+    dice_of = lambda p: p.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => d.querySelectorAll('.pip').length)")
+    kept_of = lambda p: p.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => d.classList.contains('kept'))")
+    da2, db2 = dice_of(a), dice_of(b)
+    check('kept dice keep their faces on both phones after the next roll', da2[2:] == da[2:] and da2 == db2, (da, da2, db2))
+    check('and they are still marked kept for the next roll', kept_of(a) == [False, False, True, True, True] and kept_of(b) == [False, False, True, True, True], (kept_of(a), kept_of(b)))
     btn(a, 'Leave').click(); settle(500)
     try: btn(a, 'Leave table').click(); settle(500)
     except Exception: pass
