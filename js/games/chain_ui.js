@@ -157,7 +157,7 @@ export function makeChainGame({ id, engine, title, rules, options, words }) {
       el("div", { className: "chain-author", text: e.author }),
       e.type === "text" ? el("div", { className: "chain-text", text: `“${e.content}”` }) : picture(e.content),
     ]));
-    if (fresh && !reduced()) setTimeout(() => { const n = document.querySelector(".chain-entry.new"); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: "smooth", block: "center" }); }, 80);
+    if (fresh && !reduced()) setTimeout(() => { const n = document.querySelector(".chain-entry.new"); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: "smooth", block: window.matchMedia("(orientation: landscape)").matches ? "nearest" : "center", inline: "center" }); }, 80);
 
     if (done) {
       return [

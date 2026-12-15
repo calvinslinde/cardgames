@@ -72,7 +72,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     ann = b.player('Ann2'); bo = b.player('Bo2')
     open_game(ann, 'Heads Up', 'Online Room'); ann.page.get_by_role('button', name='Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
-    open_game(bo, 'Heads Up', 'Online Room'); bo.page.fill('#gk-code', code); bo.page.get_by_role('button', name='Join', exact=True).click()
+    open_game(bo, 'Heads Up', 'Online Room'); bo.page.fill('#gk-code', code); bo.page.get_by_role('button', name='Join', exact=True).first.click()
     ann.wait_text('Bo2'); bo.wait_text('Waiting for Ann2')
     ann.page.get_by_role('button', name='30s', exact=True).click(); settle(300)
     check('the guest sees the turn length the host picked', bo.page.locator('.gk-seg button.on', has_text='30s').count() == 1)

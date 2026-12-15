@@ -36,8 +36,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 class Stack:
     """The worker on 127.0.0.1:<wport> and the static client on 127.0.0.1:<sport>."""
-    def __init__(self, with_worker=True):
-        self.with_worker = with_worker
+    def __init__(self, with_worker=True, fast=None):
+        self.with_worker = with_worker; self.fast = fast      # fast='away': a player who has gone is dealt with in seconds, not minutes
         self.wport = free_port(); self.sport = free_port()
         self.proc = None; self.httpd = None
         self.state_dir = os.path.join(ROOT, '.wr_state_' + str(self.wport))
@@ -60,7 +60,7 @@ class Stack:
             npx = 'npx.cmd' if os.name == 'nt' else 'npx'
             self.proc = subprocess.Popen(
                 [npx, 'wrangler', 'dev', '--port', str(self.wport), '--inspector-port', str(free_port()),
-                 '--persist-to', self.state_dir, '--ip', '127.0.0.1'],
+                 '--persist-to', self.state_dir, '--ip', '127.0.0.1'] + (['--var', f'FAST:{self.fast}'] if self.fast else []),
                 cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT)
             t0 = time.time()
             while time.time() - t0 < 90:
@@ -116,8 +116,10 @@ class Player:
 
 
 class Browsers:
-    def __init__(self, stack, headless=True, viewport=(390, 844)):
-        self.stack = stack; self.headless = headless; self.viewport = viewport
+    def __init__(self, stack, headless=True, viewport=None):
+        # LH_VIEWPORT=844x390 runs a whole suite with the phone held sideways
+        self.stack = stack; self.headless = headless
+        self.viewport = viewport or tuple(int(x) for x in os.environ.get('LH_VIEWPORT', '390x844').split('x'))
         self.players = []
 
     def __enter__(self):
@@ -128,7 +130,7 @@ class Browsers:
 
     def player(self, name, game_path='', viewport=None, wait=True):
         vp = viewport or self.viewport
-        ctx = self.browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block', is_mobile=vp[0] < 600, has_touch=vp[0] < 600)
+        ctx = self.browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block', is_mobile=min(vp) < 600, has_touch=min(vp) < 600)
         ctx.add_init_script(f"""
             localStorage.setItem('lh_cleared', {json.dumps(CLEARED_V)});
             localStorage.setItem('lakehouse.playerName', {json.dumps(name)});

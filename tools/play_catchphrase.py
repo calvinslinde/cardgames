@@ -64,7 +64,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     open_game(ann, 'Online Room'); btn(ann, 'Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
     for g in (bo, cy):
-        open_game(g, 'Online Room'); g.page.fill('#gk-code', code); btn(g, 'Join', exact=True).click(); g.wait_text('Waiting for Ann2')
+        open_game(g, 'Online Room'); g.page.fill('#gk-code', code); btn(g, 'Join', exact=True).first.click(); g.wait_text('Waiting for Ann2')
     ann.wait_text('Cy2')
     check('the lobby shows two teams, by seat to begin with', ann.page.locator('.cp-col').count() == 2 and ann.page.locator('.cp-col.t0 .cp-chip').count() == 2 and ann.page.locator('.cp-col.t1 .cp-chip').count() == 1)
     check('the host can move players, a guest cannot', ann.page.locator('.cp-chip:not([disabled])').count() == 3 and bo.page.locator('.cp-chip:not([disabled])').count() == 0)

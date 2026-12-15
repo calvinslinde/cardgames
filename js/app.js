@@ -737,6 +737,36 @@ function openSubLobby(cat) {
   );
 }
 
+// The word games live in their own apps with their own looks; these tiles open them. Each tile is drawn in its own game's style, not the lake house's.
+const WORD_GAMES = [
+  { id: "scrabble", title: "Scrabble Table", blurb: "A wooden 3D board and a velvet bag. Live with friends, or a move a day.", href: "https://scrabble-table.gameassassin777.workers.dev/",
+    art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/><g transform="rotate(-7 28 38)"><rect x="9" y="21" width="38" height="38" rx="5" fill="#b9995c"/><rect x="9" y="17" width="38" height="38" rx="5" fill="#ecd9a8"/><text x="27" y="46" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="800" font-size="29" fill="#241a12">S</text><text x="43" y="52" text-anchor="end" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="8" fill="#241a12">1</text></g><g transform="rotate(8 50 36)"><rect x="35" y="15" width="30" height="30" rx="4" fill="#b9995c"/><rect x="35" y="12" width="30" height="30" rx="4" fill="#ecd9a8"/><text x="49" y="34" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="800" font-size="22" fill="#241a12">B</text><text x="62" y="39" text-anchor="end" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="7" fill="#241a12">3</text></g></svg>' },
+  { id: "wordle", title: "Wordle Versus", blurb: "Make a word. Crack theirs. Live, or a day apart with the family.", href: "https://wordle-versus.gameassassin777.workers.dev/",
+    art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#e3e3e1"/><g transform="translate(9 9) scale(.87)"><rect x="1.5" y="1.5" width="59" height="59" rx="8" fill="#121212"/><g fill="#fff"><rect x="5" y="5" width="16" height="16" rx="1"/><rect x="23" y="5" width="16" height="16" rx="1"/><rect x="41" y="5" width="16" height="16" rx="1"/><rect x="5" y="23" width="16" height="16" rx="1"/></g><rect x="23" y="23" width="16" height="16" rx="1" fill="#d1b036"/><g fill="#6aaa64"><rect x="41" y="23" width="16" height="16" rx="1"/><rect x="5" y="41" width="16" height="16" rx="1"/><rect x="23" y="41" width="16" height="16" rx="1"/><rect x="41" y="41" width="16" height="16" rx="1"/></g></g></svg>' },
+  { id: "connections", title: "Connections Table", blurb: "Everyone types words; the setter turns them into a puzzle.", href: "https://connections-table.gameassassin777.workers.dev/",
+    art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#b5a8fc"/><rect x="9" y="9" width="54" height="54" rx="6" fill="#121212"/><rect x="12.5" y="14.5" width="47" height="9" rx="1.5" fill="#f9df6d"/><rect x="12.5" y="25.7" width="47" height="9" rx="1.5" fill="#a0c35a"/><rect x="12.5" y="36.9" width="47" height="9" rx="1.5" fill="#b0c4ef"/><rect x="12.5" y="48.1" width="47" height="9" rx="1.5" fill="#ba81c5"/></svg>' },
+  { id: "wordy", title: "A Little Wordy", blurb: "The secret-word tile game for 2 to 12 players, or teams.", href: "https://wordy-table.gameassassin777.workers.dev/",
+    art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#5b636e"/><g transform="rotate(-8 28 38)"><rect x="9" y="25" width="27" height="27" rx="5" fill="#44596b"/><rect x="9" y="22" width="27" height="27" rx="5" fill="#8aa3b6"/><text x="22.5" y="43" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="17" fill="#fff">A</text></g><g transform="rotate(7 48 34)"><rect x="34" y="18" width="28" height="28" rx="5" fill="#8f3427"/><rect x="34" y="15" width="28" height="28" rx="5" fill="#f55d55"/><text x="48" y="36" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="19" fill="#fff">W</text></g><path d="M12 58 Q36 52 60 58 L60 64 Q36 58 12 64Z" fill="#f14b4b"/></svg>' },
+];
+
+function wordGames() {
+  const grid = el("div", { className: "wg-grid" }, WORD_GAMES.map((g) => el("a", { className: `wg wg-${g.id}`, href: g.href, rel: "noopener", "aria-label": `${g.title}: ${g.blurb}` }, [
+    el("span", { className: "wg-art", html: g.art }),
+    el("span", { className: "wg-text" }, [
+      el("span", { className: "wg-title", text: g.title }),
+      el("span", { className: "wg-blurb", text: g.blurb }),
+    ]),
+    el("span", { className: "wg-go", "aria-hidden": "true", text: "\u203A" }),
+  ])));
+  return el("section", { className: "wordgames" }, [
+    el("div", { className: "wg-head" }, [
+      el("h2", { text: "Word Games" }),
+      el("p", { text: "Their own tables, each with its own look. Tap one to open it." }),
+    ]),
+    grid,
+  ]);
+}
+
 function home() {
   const weirdUnlocked = localStorage.getItem("lakehouse.weird_unlocked") === "true";
 
@@ -913,6 +943,7 @@ function home() {
     menu
   ];
 
+  nodes.push(wordGames());
   nodes.push(settingsPanel);
 
   if (deferredInstall) nodes.push(installBanner());

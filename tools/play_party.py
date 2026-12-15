@@ -21,7 +21,7 @@ def go_online(host, guests, category, tile):
     open_game(host, category, tile, 'Online Room'); host.page.get_by_role('button', name='Create room').click(); host.wait_text('ROOM CODE')
     code = host.page.locator('.lc-code').inner_text().strip()
     for g in guests:
-        open_game(g, category, tile, 'Online Room'); g.page.fill('#gk-code', code); g.page.get_by_role('button', name='Join', exact=True).click(); g.wait_text('Waiting for ' + host.name)
+        open_game(g, category, tile, 'Online Room'); g.page.fill('#gk-code', code); g.page.get_by_role('button', name='Join', exact=True).first.click(); g.wait_text('Waiting for ' + host.name)
     host.wait_text(guests[-1].name)
     return code
 def start_online(host, everyone):

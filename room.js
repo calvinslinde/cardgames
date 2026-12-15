@@ -16,6 +16,8 @@ const TIMES = {
   tick: 5000,
 };
 const FAST_TIMES = { ...TIMES, stale: 3000, awayAutoplay: 1500, lobbyGrace: 2500, hostGrace: 1500, skipAnyone: 2500, tick: 400 };
+// FAST=away (tests only): ordinary connection checks, but a player who has gone is dealt with quickly
+const AWAY_TIMES = { ...TIMES, awayAutoplay: 4000, lobbyGrace: 6000, hostGrace: 4000, skipAnyone: 6000, tick: 1000 };
 const MAX_MSG = 300000;
 const MAX_EPH = 150000;
 
@@ -49,7 +51,7 @@ export class Room {
   constructor(state, env) {
     this.ctx = state;
     this.env = env;
-    this.T = env.FAST === "1" ? FAST_TIMES : TIMES;
+    this.T = env.FAST === "1" ? FAST_TIMES : env.FAST === "away" ? AWAY_TIMES : TIMES;
     this.d = null;                 // persisted room
     this.chunks = 0;
     this.conns = new Map();        // lower-case name -> { ws, name, lastSeen, token }

@@ -35,12 +35,38 @@ export function el(tag, attrs = {}, children = []) {
 //     top — it keeps you exactly where you were. Only real navigation animates.
 let lastScreenSig = "";
 
+// Which kind of screen this is, from what is on it, so the stylesheet can lay it out differently when the phone is held sideways
+// (the table on one side, the controls or scores on the other). Set as data-screen on the page container.
+function tagScreen(wrap) {
+  const kids = [...wrap.children];
+  const has = (c) => kids.some((k) => k.classList && k.classList.contains(c));
+  const inside = (sel) => kids.some((k) => k.querySelector && (k.matches(sel) || k.querySelector(sel)));
+  let kind = "";
+  if (has("brand")) kind = "home";
+  else if (has("yz-card-wrap")) kind = "yahtzee";
+  else if (has("fk-standings")) kind = "farkle";
+  else if (has("ld-players")) kind = "liars";
+  else if (has("hand")) kind = "cards";
+  else if (has("deck-card")) kind = "deck";
+  else if (has("chain-entries")) kind = "reveal";
+  else if (has("draw-stage")) kind = "draw";
+  else if (has("sb-page") || kids.some((k) => k.classList && k.classList.contains("panel") && k.classList.contains("sb-page"))) kind = "page";
+  else if (kids.some((k) => k.querySelector && k.querySelector(":scope > .pad-picture"))) kind = "look";
+  else if (inside(".sb-field")) kind = "words";
+  else if (inside(".cp-play")) kind = "catchphrase";
+  else if (inside(".lobby-code, .gk-setup")) kind = "lobby";
+  else if (has("play-card") && inside(".prompt")) kind = "prompt";
+  else if (has("menu") && has("panel")) kind = "vote";
+  if (kind) wrap.dataset.screen = kind; else delete wrap.dataset.screen;
+  return wrap;
+}
+
 export function mount(...nodes) {
   const root = app();
   if (!root) return;
   const prevY = window.scrollY || document.documentElement.scrollTop || 0;
 
-  const wrap = el("div", {}, nodes);
+  const wrap = tagScreen(el("div", {}, nodes));
   root.replaceChildren(wrap);
 
   // Cheap screen identity: the topbar title plus the node count. Games all
@@ -71,7 +97,7 @@ export function mountKeep(...nodes) {
   const a = document.activeElement;
   const key = a && a.dataset ? a.dataset.keep : null;
   const sel = key && typeof a.selectionStart === "number" ? [a.selectionStart, a.selectionEnd] : null;
-  root.replaceChildren(el("div", { className: "stay" }, nodes));
+  root.replaceChildren(tagScreen(el("div", { className: "stay" }, nodes)));
   window.scrollTo(0, y);
   if (key) {
     const again = root.querySelector(`[data-keep="${key}"]`);

@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         return pg, errors
     a, ea = phone('SmokeAnn')
     ver = a.evaluate("() => (document.documentElement.innerHTML.match(/var V=\"(\\d+)\"/) || [])[1]")
-    check('the live page loads and is the new version', ver == '135', ver)
+    check('the live page loads and is the new version', ver == '136', ver)
     check('the home screen shows the game groups', a.get_by_text('Dice & Scoreboards').count() >= 1 and a.get_by_text('Creative & Drawing').count() >= 1, a.inner_text('body')[:150])
     # a draw-a-card deck, one phone
     a.get_by_text('Cozy Card Games').first.click(); settle(400)

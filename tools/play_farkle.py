@@ -116,7 +116,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     ann = b.player('Ann'); bo = b.player('Bo')
     open_game(ann, 'Online Room'); ann.page.get_by_role('button', name='Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
-    open_game(bo, 'Online Room'); bo.page.fill('#gk-code', code); bo.page.get_by_role('button', name='Join', exact=True).click()
+    open_game(bo, 'Online Room'); bo.page.fill('#gk-code', code); bo.page.get_by_role('button', name='Join', exact=True).first.click()
     ann.wait_text('Bo'); bo.wait_text('Waiting for Ann')
     check('the piggyback house rule is on and the guest sees it but cannot change it', ann.page.locator('.gk-toggle.on').count() == 1 and bo.page.locator('.gk-toggle:disabled').count() == 1)
     ann.page.get_by_role('button', name='Start game').click()

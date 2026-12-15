@@ -126,8 +126,8 @@ function drawing(ui, v) {
         pad.node,
         chatList(v),
         el("div", { className: "draw-foot" }, [el("button", { type: "button", className: "btn ghost small", text: "Give up on this word", onClick: () => ui.act({ type: "giveup" }) })]),
+        scoreboard(v),
       ]),
-      scoreboard(v),
     ];
   }
 
@@ -157,8 +157,8 @@ function drawing(ui, v) {
       chatList(v),
       ui.watching ? null : el("div", { className: "sc-guess draw-foot" }, [input, el("button", { type: "button", className: "btn small", text: "Guess", disabled: v.iGotIt, onClick: send })]),
       v.iGotIt ? el("p", { className: "muted center", style: "margin:0;font-size:0.82rem;", text: "You got it. Keep quiet till the others finish." }) : null,
+      scoreboard(v),
     ]),
-    scoreboard(v),
   ];
 }
 

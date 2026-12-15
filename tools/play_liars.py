@@ -63,7 +63,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     open_game(ann, 'Online Room'); ann.page.get_by_role('button', name='Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
     for p in (bo, cy):
-        open_game(p, 'Online Room'); p.page.fill('#gk-code', code); p.page.get_by_role('button', name='Join', exact=True).click(); p.wait_text('Waiting for Ann')
+        open_game(p, 'Online Room'); p.page.fill('#gk-code', code); p.page.get_by_role('button', name='Join', exact=True).first.click(); p.wait_text('Waiting for Ann')
     ann.wait_text('Cy')
     check('wild ones is on by default and only the host can change it', ann.page.locator('.gk-toggle.on').count() == 1 and bo.page.locator('.gk-toggle:disabled').count() == 1)
     ann.page.get_by_role('button', name='Start game').click()

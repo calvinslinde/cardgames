@@ -101,7 +101,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     open_game(ann, 'Online Room'); ann.page.get_by_role('button', name='Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
     for p in (bo, cy):
-        open_game(p, 'Online Room'); p.page.fill('#gk-code', code); p.page.get_by_role('button', name='Join', exact=True).click(); p.wait_text('Waiting for Ann')
+        open_game(p, 'Online Room'); p.page.fill('#gk-code', code); p.page.get_by_role('button', name='Join', exact=True).first.click(); p.wait_text('Waiting for Ann')
     ann.wait_text('Cy')
     check('the host can set the points to win and pick digital or physical; guests see it read-only', bo.page.locator('.gk-seg button:disabled').count() >= 2)
     ann.page.get_by_role('button', name='3', exact=True).first.click(); settle(300)

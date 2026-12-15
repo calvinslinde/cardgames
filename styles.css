@@ -2520,3 +2520,169 @@ button.sending, .btn.sending { opacity: 0.7; pointer-events: none; }
 /* a long book title and its page count share the line without breaking either */
 .chain-count { white-space: nowrap; flex: 0 0 auto; }
 .chain-title { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+
+/* ==========================================================================
+   Landscape: a phone held sideways (also a tablet, laptop or TV). The table takes the left side and the controls, scores or
+   scorecard the right, so nothing important sits below the fold. A screen is tagged with data-screen (js/ui.js) from what is on it.
+   Rotating the phone mid-game just re-flows the same page.
+   ========================================================================== */
+@media (orientation: landscape) and (min-width: 640px) {
+  #app { max-width: min(100%, 980px); padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  #app > div[data-screen] > .topbar, #app > div[data-screen] > .turn-banner, #app > div[data-screen] > .net-banner, #app > div[data-screen] > .wait-bar { grid-column: 1 / -1; }
+
+  /* Yahtzee: the dice on the left, the scorecard scrolling on the right */
+  [data-screen="yahtzee"], [data-screen="farkle"], [data-screen="liars"], [data-screen="cards"], [data-screen="deck"], [data-screen="prompt"], [data-screen="vote"], [data-screen="reveal"], [data-screen="page"] { display: grid; column-gap: 14px; align-items: start; }
+  [data-screen="yahtzee"] { grid-template-columns: minmax(250px, 40%) minmax(0, 1fr); }
+  [data-screen="yahtzee"] > :where(:not(.topbar):not(.turn-banner):not(.net-banner):not(.wait-bar)) { grid-column: 1; margin-top: 0; }
+  [data-screen="yahtzee"] > .yz-card-wrap { grid-column: 2; grid-row: 3 / span 8; margin: 0; max-height: calc(100dvh - 88px); overflow-y: auto; }
+  .yahtzee-table thead th { position: sticky; top: 0; z-index: 2; background: #fbf3df; }
+
+  /* Farkle: the table on the left, the standings on the right */
+  [data-screen="farkle"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  [data-screen="farkle"] > :where(:not(.topbar):not(.turn-banner):not(.net-banner):not(.wait-bar)) { grid-column: 1; margin-top: 0; }
+  [data-screen="farkle"] > .fk-standings { grid-column: 2; grid-row: 3 / span 6; }
+
+  /* Liar's Dice: who is in, the bid and your cup on the left; the bidding controls on the right */
+  [data-screen="liars"] { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  [data-screen="liars"] > :where(:not(.topbar):not(.turn-banner):not(.net-banner):not(.wait-bar)) { grid-column: 1; margin-top: 0; }
+  [data-screen="liars"] > .panel.center:not(.ld-bid):not(.ld-cup) { grid-column: 2; grid-row: 3 / span 6; }
+
+  /* the card games: the prompt on the left, the hand beside it */
+  [data-screen="cards"] { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr); }
+  [data-screen="cards"] > :where(:not(.topbar):not(.turn-banner):not(.net-banner):not(.wait-bar):not(.hand)) { grid-column: 1; margin-top: 0; }
+  [data-screen="cards"] > .hand { grid-column: 2; grid-row: 3 / span 6; margin: 0; gap: 8px; }
+  [data-screen="cards"] > .hand .play-card { min-height: 92px; padding: 10px 10px 8px; font-size: 0.9rem; }
+
+  /* a single card (Would You Rather and the other draw-a-card decks): the card, and the button beside it */
+  [data-screen="deck"] { grid-template-columns: minmax(0, 1fr) 210px; }
+  [data-screen="deck"] > .deck-card { grid-column: 1; margin: 0; max-height: calc(100dvh - 64px); overflow-y: auto; }
+  [data-screen="deck"] > .btn { grid-column: 2; grid-row: 2; align-self: center; margin: 0; }
+
+  /* a prompt card and the box to answer it, or the votes beside the question */
+  [data-screen="prompt"], [data-screen="vote"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  [data-screen="prompt"] > .play-card { grid-column: 1; margin-top: 0; }
+  [data-screen="prompt"] > :where(:not(.topbar):not(.turn-banner):not(.net-banner):not(.wait-bar):not(.play-card)) { grid-column: 2; margin-top: 0; }
+  [data-screen="vote"] > .panel { grid-column: 1; margin-top: 0; }
+  [data-screen="vote"] > .menu { grid-column: 2; grid-row: 3 / span 4; margin-top: 0; }
+
+  /* a chain being read out: the entries side by side like a film strip, with Next beside them */
+  [data-screen="reveal"] { grid-template-columns: minmax(0, 1fr) 150px; }
+  [data-screen="reveal"] > .chain-head, [data-screen="reveal"] > .chain-entries { grid-column: 1; }
+  [data-screen="reveal"] > .chain-entries { flex-direction: row; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; }
+  [data-screen="reveal"] > .chain-next, [data-screen="reveal"] > p { grid-column: 2; grid-row: 3 / span 2; align-self: end; position: static; margin: 0; }
+  .chain-entries .chain-entry { flex: 0 0 auto; max-width: 74vw; scroll-snap-align: center; }
+  .chain-entries .chain-entry .pad-picture { max-height: calc(100dvh - 150px); width: auto; max-width: 100%; margin: 0 auto; }
+
+  /* a storybook page: the picture beside its sentence, the button beside both */
+  [data-screen="page"] { grid-template-columns: minmax(0, 1fr) 150px; }
+  [data-screen="page"] > .chain-head, [data-screen="page"] > .sb-page { grid-column: 1; }
+  [data-screen="page"] > .btn, [data-screen="page"] > p { grid-column: 2; grid-row: 3 / span 2; align-self: end; margin: 0; }
+  .sb-page { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; text-align: left; }
+  .sb-page > .chain-author { grid-column: 2; grid-row: 1; }
+  .sb-page > .pad-picture { grid-column: 1; grid-row: 1 / span 3; max-height: calc(100dvh - 150px); width: auto; max-width: 48vw; }
+  .sb-page > .sb-sentence { grid-column: 2; grid-row: 2; margin-top: 0; }
+
+  /* the words to supply for a story: two columns of boxes */
+  [data-screen="words"] > .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+  [data-screen="words"] > .panel > .btn { grid-column: 1 / -1; }
+
+  /* a drawing to look at and describe: the picture beside the box */
+  [data-screen="look"] > .panel { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  [data-screen="look"] > .panel > .pad-picture { grid-column: 1; grid-row: 1 / span 4; max-height: calc(100dvh - 110px); width: auto; max-width: 50vw; }
+  [data-screen="look"] > .panel > :where(:not(.pad-picture)) { grid-column: 2; }
+
+  /* the drawing stage: the pad takes the full height on the left; the clue, the tools, the chat and the hand-in button run down the right */
+  .draw-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px; align-items: start; margin: 0; }
+  .draw-stage > .pad { display: contents; }
+  .draw-stage .pad-frame { grid-column: 1; grid-row: 1 / -1; width: auto; height: calc(100dvh - 60px); aspect-ratio: 4 / 5; min-width: 0; max-width: 54vw; margin: 0; }
+  .draw-stage .pad-frame > canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+  .draw-stage > .draw-head { grid-column: 2; grid-row: 1; }
+  .draw-stage .pad-swatches { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+  .draw-stage .pad-sizes { grid-column: 2; grid-row: 3; justify-content: flex-start; }
+  .draw-stage > .sc-chat, .draw-stage > .sc-got { grid-column: 2; grid-row: 4; }
+  .draw-stage > .sc-chat { height: 90px; }
+  .draw-stage > .cah-scores { grid-column: 2; grid-row: 5; align-self: start; justify-content: flex-start; margin: 0; }
+  .draw-stage > p { grid-column: 2; grid-row: 5; }
+  .draw-stage > .draw-foot { grid-column: 2; grid-row: 6; position: static; align-self: end; }
+
+  /* Catchphrase: the card on the left, the buttons on the right */
+  [data-screen="catchphrase"] .cp-play { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 14px; align-items: stretch; }
+  [data-screen="catchphrase"] .cp-play > .cp-head { grid-column: 1 / -1; margin-bottom: 0; }
+  [data-screen="catchphrase"] .cp-play > .cp-card { grid-column: 1; grid-row: 2 / span 2; margin: 0; min-height: 0; }
+  [data-screen="catchphrase"] .cp-play > .btn { grid-column: 2; margin: 0; align-self: center; }
+
+  /* setup and lobby: two columns inside the one panel */
+  [data-screen="lobby"] .gk-body, [data-screen="lobby"] > .panel.center:not(.gk-setup) { column-count: 2; column-gap: 20px; }
+  [data-screen="lobby"] .gk-body > *, [data-screen="lobby"] > .panel.center:not(.gk-setup) > * { break-inside: avoid; }
+  .gk-start { position: static; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(122, 52, 10, 0.32), 0 10px 20px -8px rgba(224, 122, 47, 0.6); }
+
+  /* the home screen: games in two columns */
+  [data-screen="home"] .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  [data-screen="home"] .menu > * { margin: 0; }
+}
+
+/* Short screens (a phone on its side): every row of chrome counts */
+@media (orientation: landscape) and (max-height: 520px) {
+  #app { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .topbar { min-height: 34px; margin-bottom: 4px; }
+  .topbar .title, .topbar .title.long { font-size: 1.02rem; }
+  .back { padding: 5px 11px 5px 7px; font-size: 0.8rem; }
+  .help-btn { width: 30px; height: 30px; font-size: 1rem; }
+  .turn-banner { display: flex; gap: 8px; justify-content: center; align-items: baseline; padding: 3px 12px; margin-bottom: 6px; }
+  .turn-banner .tb-main { font-size: 0.92rem; }
+  .turn-banner .tb-sub { font-size: 0.66rem; margin: 0; }
+  .panel { padding: 10px; margin: 6px 0; }
+  .btn { min-height: 42px; padding-top: 8px; padding-bottom: 8px; }
+  .cah-scores { margin: 6px 0 0; }
+  .brand { margin-bottom: 4px; }
+  .brand .logo { font-size: 1.7rem; }
+  .sheet-overlay { align-items: center; }
+  .sheet { max-height: calc(100dvh - 20px); overflow-y: auto; max-width: 520px; }
+  .sheet.help { max-height: calc(100dvh - 20px); }
+  .cover { margin: 4px auto; padding: 12px 16px; }
+  .cover .cover-who { margin: 2px 0 10px; font-size: 1.9rem; }
+  .cover-emoji { font-size: 1.7rem; margin-bottom: 2px; }
+  .fh-count { font-size: 8rem; }
+  .lobby-code { padding: 8px 10px 6px; }
+  .lobby-code .lc-code { font-size: 2.1rem; }
+  .roster { gap: 4px; }
+  .roster-row { padding: 3px 10px; }
+  .roster-row .icon-btn { width: 30px; height: 30px; }
+  .gk-label { margin-top: 6px; }
+}
+
+/* ── Word Games: four doors to separate apps, each drawn in its own game's style (not the lake house's) ─────────────────── */
+.wordgames { margin-top: 22px; }
+.wg-head h2 { font-size: 1.25rem; margin: 0 0 4px; }
+.wg-head p { margin: 0 0 12px; font-size: 0.88rem; opacity: 0.75; }
+.wg-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 640px) { .wg-grid { grid-template-columns: 1fr 1fr; } }
+.wg { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border-radius: 18px; text-decoration: none; color: inherit; overflow: hidden; -webkit-tap-highlight-color: transparent; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .2s; }
+.wg:active { transform: scale(.975); }
+.wg-art { flex: none; width: 68px; height: 68px; display: block; }
+.wg-art svg { width: 100%; height: 100%; display: block; border-radius: 15px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.wg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.wg-title { font-size: 1.12rem; line-height: 1.15; }
+.wg-blurb { font-size: 0.8rem; line-height: 1.32; }
+.wg-go { flex: none; font-size: 1.9rem; line-height: 1; opacity: .8; margin-top: -3px; }
+/* Scrabble: dark walnut, ivory serif, brass */
+.wg-scrabble { background: radial-gradient(120% 140% at 0% 0%, #5a2f1a 0%, #2a140c 70%); border: 1px solid #8f6f2c; box-shadow: 0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,225,160,.25); color: #f3ead3; }
+.wg-scrabble .wg-title { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-weight: 700; color: #e8cd86; letter-spacing: .01em; }
+.wg-scrabble .wg-blurb { color: #d9c9a6; font-family: "Helvetica Neue", Arial, sans-serif; }
+.wg-scrabble .wg-go { color: #e8cd86; }
+/* Wordle: white and black, serif title */
+.wg-wordle { background: #ffffff; border: 1px solid #d3d6da; color: #121212; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+.wg-wordle .wg-title { font-family: "Libre Baskerville", Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: .005em; }
+.wg-wordle .wg-blurb { color: #5a5a5c; font-family: "Helvetica Neue", Arial, sans-serif; }
+.wg-wordle .wg-art svg { box-shadow: 0 0 0 1px #d3d6da; }
+/* Connections: lavender, rounded bars */
+.wg-connections { background: #efeafd; border: 1px solid #b5a8fc; color: #121212; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+.wg-connections .wg-title { font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif; font-weight: 800; letter-spacing: -.01em; }
+.wg-connections .wg-blurb { color: #4a4660; font-family: "Helvetica Neue", Arial, sans-serif; }
+.wg-connections::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 6px; background: linear-gradient(#f9df6d 0 25%, #a0c35a 25% 50%, #b0c4ef 50% 75%, #ba81c5 75% 100%); }
+/* A Little Wordy: slate and cream with red */
+.wg-wordy { background: linear-gradient(160deg, #6b7480 0%, #4d555f 100%); border: 1px solid #7a8590; color: #fdf7ea; box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+.wg-wordy .wg-title { font-family: Montserrat, "Helvetica Neue", Arial, sans-serif; font-weight: 800; letter-spacing: .01em; }
+.wg-wordy .wg-blurb { color: #e6e0d2; font-family: Montserrat, "Helvetica Neue", Arial, sans-serif; }
+.wg-wordy .wg-go { color: #f55d55; }
+@media (orientation: landscape) and (max-height: 520px) { .wordgames { margin-top: 14px; } .wg { padding: 8px 12px 8px 8px; } .wg-art { width: 54px; height: 54px; } .wg-blurb { display: none; } }

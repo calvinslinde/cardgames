@@ -15,7 +15,7 @@ def table(host, guests, category, tile):
     open_game(host, category, tile); host.page.get_by_role('button', name='Create room').click(); host.wait_text('ROOM CODE')
     code = host.page.locator('.lc-code').inner_text().strip()
     for g in guests:
-        open_game(g, category, tile); g.page.fill('#gk-code', code); g.page.get_by_role('button', name='Join', exact=True).click(); g.wait_text('Waiting for ' + host.name)
+        open_game(g, category, tile); g.page.fill('#gk-code', code); g.page.get_by_role('button', name='Join', exact=True).first.click(); g.wait_text('Waiting for ' + host.name)
     host.wait_text(guests[-1].name)
     host.page.get_by_role('button', name='Start game').click()
     for p in [host] + guests: p.page.wait_for_selector('.turn-banner', timeout=10000)

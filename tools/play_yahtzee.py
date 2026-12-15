@@ -96,7 +96,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     ann = b.player('Ann'); bo = b.player('Bo')
     open_game(ann, 'Online Room'); ann.page.get_by_role('button', name='Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
-    open_game(bo, 'Online Room'); bo.page.fill('#gk-code', code); bo.page.get_by_role('button', name='Join', exact=True).click()
+    open_game(bo, 'Online Room'); bo.page.fill('#gk-code', code); bo.page.get_by_role('button', name='Join', exact=True).first.click()
     ann.wait_text('Bo'); bo.wait_text('Waiting for Ann')
     check('lobby shows both players and the code to both', code in bo.text() and 'Bo' in ann.text())
     check('guest sees options but cannot change them', bo.page.locator('.gk-seg button:disabled').count() >= 2 and ann.page.locator('.gk-seg button:disabled').count() == 0)

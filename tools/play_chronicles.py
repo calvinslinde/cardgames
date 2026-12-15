@@ -65,7 +65,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     open_game(ann, 'Online Room'); btn(ann, 'Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
     for g in (bo, cy):
-        open_game(g, 'Online Room'); g.page.fill('#gk-code', code); btn(g, 'Join', exact=True).click(); g.wait_text('Waiting for Ann2')
+        open_game(g, 'Online Room'); g.page.fill('#gk-code', code); btn(g, 'Join', exact=True).first.click(); g.wait_text('Waiting for Ann2')
     ann.wait_text('Cy2'); btn(ann, 'Start game').click()
     for p in (ann, bo, cy): p.page.wait_for_selector('.sb-field', timeout=10000)
     check('every phone asks for its own words', all(p.page.locator('.sb-field').count() >= 3 for p in (ann, bo, cy)))

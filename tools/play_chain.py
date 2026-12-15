@@ -78,7 +78,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     open_game(ann, 'Telephone Doodles', 'Online Room'); btn(ann, 'Create room').click(); ann.wait_text('ROOM CODE')
     code = ann.page.locator('.lc-code').inner_text().strip()
     for g in (bo, cy):
-        open_game(g, 'Telephone Doodles', 'Online Room'); g.page.fill('#gk-code', code); btn(g, 'Join', exact=True).click(); g.wait_text('Waiting for Ann2')
+        open_game(g, 'Telephone Doodles', 'Online Room'); g.page.fill('#gk-code', code); btn(g, 'Join', exact=True).first.click(); g.wait_text('Waiting for Ann2')
     ann.wait_text('Cy2')
     tl = ann.text().lower()
     check('the lobby offers the clocks, twists, chaos and blur, with clocks on by default', 'drawing twist' in tl and 'chaos' in tl and 'blur drawings' in tl and 'read aloud' in tl and ann.page.locator('.gk-seg button.on', has_text='60s').count() >= 1 and ann.page.locator('.gk-seg button.on', has_text='90s').count() >= 1, ann.text()[:300])
