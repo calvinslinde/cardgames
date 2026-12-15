@@ -750,6 +750,44 @@ const WORD_GAMES = [
     art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#5b636e"/><g transform="rotate(-8 28 38)"><rect x="9" y="25" width="27" height="27" rx="5" fill="#44596b"/><rect x="9" y="22" width="27" height="27" rx="5" fill="#8aa3b6"/><text x="22.5" y="43" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="17" fill="#fff">A</text></g><g transform="rotate(7 48 34)"><rect x="34" y="18" width="28" height="28" rx="5" fill="#8f3427"/><rect x="34" y="15" width="28" height="28" rx="5" fill="#f55d55"/><text x="48" y="36" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="19" fill="#fff">W</text></g><path d="M12 58 Q36 52 60 58 L60 64 Q36 58 12 64Z" fill="#f14b4b"/></svg>' },
 ];
 
+// ── Board Games: doors to Chess Table, each tile drawn in its own wooden style ─────────────────────────────────────────────
+const BOARD_URL = "https://chess-table.gameassassin777.workers.dev/";
+function checkerSvg(x, y, n, cell, light, dark, skip) {
+  let out = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (skip && skip(r, c)) continue;
+    out += `<rect x="${x + c * cell}" y="${y + r * cell}" width="${cell}" height="${cell}" fill="${(r + c) % 2 ? dark : light}"/>`;
+  }
+  return out;
+}
+const BOARD_GAMES = [
+  { id: "chess", title: "Chess Table", blurb: "A wooden 3D board. Live or a move a day, with Chess960, Crazyhouse and more.", href: BOARD_URL + "#/new/chess",
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/>${checkerSvg(12, 14, 4, 12, "#e2c690", "#6a3a1c")}<rect x="12" y="14" width="48" height="48" fill="none" stroke="#c9a24a" stroke-width="1.5"/><image href="img/chess/h_w2.png" x="23" y="10" width="26" height="38"/></svg>` },
+  { id: "four", title: "Four-Player Chess", blurb: "Four armies on a cross-shaped board. Free for all, or in teams of two.", href: BOARD_URL + "#/new/four",
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/>${checkerSvg(9, 9, 6, 9, "#e2c690", "#6a3a1c", (r, c) => (r < 2 || r > 3) && (c < 2 || c > 3))}<circle cx="36" cy="57" r="4.5" fill="#e2483c"/><circle cx="15" cy="36" r="4.5" fill="#3f73dc"/><circle cx="36" cy="15" r="4.5" fill="#f6cc3c"/><circle cx="57" cy="36" r="4.5" fill="#3fa65d"/></svg>` },
+  { id: "bug", title: "Bughouse", blurb: "Two boards, two teams. Pass your captures to your partner and drop them back.", href: BOARD_URL + "#/new/bug",
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/>${checkerSvg(8, 22, 4, 7, "#e2c690", "#6a3a1c")}${checkerSvg(36, 22, 4, 7, "#e2c690", "#6a3a1c")}<path d="M33 19l-3 3h6zM39 27l3-3h-6z" fill="#c9a24a"/><path d="M30 16c3-4 9-4 12 0" fill="none" stroke="#c9a24a" stroke-width="2" stroke-linecap="round"/><image href="img/chess/h_w5.png" x="42" y="8" width="20" height="32"/></svg>` },
+];
+
+function gameShelf(title, blurb, list, cls) {
+  const grid = el("div", { className: "wg-grid" }, list.map((g) => el("a", { className: `wg wg-${g.id}`, href: g.href, rel: "noopener", "aria-label": `${g.title}: ${g.blurb}` }, [
+    el("span", { className: "wg-art", html: g.art }),
+    el("span", { className: "wg-text" }, [
+      el("span", { className: "wg-title", text: g.title }),
+      el("span", { className: "wg-blurb", text: g.blurb }),
+    ]),
+    el("span", { className: "wg-go", "aria-hidden": "true", text: "\u203A" }),
+  ])));
+  return el("section", { className: `wordgames ${cls || ""}` }, [
+    el("div", { className: "wg-head" }, [
+      el("h2", { text: title }),
+      el("p", { text: blurb }),
+    ]),
+    grid,
+  ]);
+}
+const boardGames = () => gameShelf("Board Games", "Chess with wooden pieces, on your phone or a big screen. Tap one to open it.", BOARD_GAMES, "boardgames");
+
 function wordGames() {
   const grid = el("div", { className: "wg-grid" }, WORD_GAMES.map((g) => el("a", { className: `wg wg-${g.id}`, href: g.href, rel: "noopener", "aria-label": `${g.title}: ${g.blurb}` }, [
     el("span", { className: "wg-art", html: g.art }),
@@ -945,6 +983,7 @@ function home() {
   ];
 
   nodes.push(wordGames());
+  nodes.push(boardGames());
   nodes.push(settingsPanel);
 
   if (deferredInstall) nodes.push(installBanner());

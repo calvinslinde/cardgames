@@ -1,6 +1,6 @@
 // Service worker — caches the app shell for offline play.
 // Bump this version (and js/version.js) on every deploy so clients auto-update.
-const CACHE = "lakehouse-cards-v137";
+const CACHE = "lakehouse-cards-v138";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,10 @@ const ASSETS = [
   "./manifest.webmanifest",
   "./js/app.js",
   "./js/ui.js",
+  "./img/chess/h_w2.png",
+  "./img/chess/h_w5.png",
+  "./img/chess/h_r6.png",
+  "./img/chess/h_w6.png",
   "./js/version.js",
   "./js/cam.js",
   "./js/meeting.js",

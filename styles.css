@@ -2709,3 +2709,12 @@ button.sending, .btn.sending { opacity: 0.7; pointer-events: none; }
 .home-btn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--edge-strong); color: var(--cream); display: inline-grid; place-items: center; background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10); }
 .home-btn svg { width: 18px; height: 18px; }
 .topbar > .topbar-right { flex: 0 0 auto; }
+
+/* ── Board Games: Chess Table's doors, in its walnut and brass ─────────────────────────────────────────────────────────── */
+.wg-chess, .wg-four, .wg-bug { background: radial-gradient(120% 140% at 0% 0%, #3d2617 0%, #17100b 72%); border: 1px solid #8f6f2c; box-shadow: 0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,225,160,.22); color: #f3ead3; }
+.wg-chess .wg-title, .wg-four .wg-title, .wg-bug .wg-title { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-weight: 700; color: #e8cd86; letter-spacing: .01em; }
+.wg-chess .wg-blurb, .wg-four .wg-blurb, .wg-bug .wg-blurb { color: #d9c9a6; font-family: "Helvetica Neue", Arial, sans-serif; }
+.wg-chess .wg-go, .wg-four .wg-go, .wg-bug .wg-go { color: #6fcf97; }
+.boardgames { margin-top: 18px; }
+@media (min-width: 640px) { .boardgames .wg-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 980px) { .boardgames .wg-grid { grid-template-columns: repeat(3, 1fr); } }

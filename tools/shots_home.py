@@ -9,5 +9,7 @@ with Stack(with_worker=True) as stack, Browsers(stack, viewport=VP) as b:
     a.shot(f'{TAG}_top')
     a.page.evaluate("() => { const w = document.querySelector('.wordgames'); if (w) w.scrollIntoView({block: 'start'}); }"); time.sleep(0.8)
     a.shot(f'{TAG}_words')
+    a.page.evaluate("() => { const w = document.querySelector('.boardgames'); if (w) w.scrollIntoView({block: 'start'}); }"); time.sleep(0.8)
+    a.shot(f'{TAG}_board')
     links = a.page.evaluate("() => [...document.querySelectorAll('.wg')].map(x => x.getAttribute('href'))")
     print('LINKS', links)
