@@ -41,7 +41,9 @@ function render(ui) {
   const turnName = players[v.turn];
   const mine = ui.canAct;
   const turnKey = `${v.turn}:${v.rollSeq}`;
-  if (keepKey !== turnKey) { keep = [false, false, false, false, false]; keepKey = turnKey; }
+  // The dice kept for a roll stay kept for the next one (tap a die to let it go), so rolling again never throws away dice you meant to keep.
+  // After a reload or a rejoin the same marks come back from the saved roll (v.held).
+  if (keepKey !== turnKey) { keep = v.rolled && !v.physical && Array.isArray(v.held) ? v.held.map(Boolean) : [false, false, false, false, false]; keepKey = turnKey; }
   if (enteredKey !== String(v.turn)) { entered = v.rolled ? v.dice.slice() : [0, 0, 0, 0, 0]; enteredKey = String(v.turn); }
   if (viewing === null || viewing >= players.length || viewTurn !== v.turn) { viewing = v.turn; viewTurn = v.turn; }   // the card follows whoever is playing
 
@@ -94,7 +96,8 @@ function render(ui) {
     foot.appendChild(el("button", {
       className: "btn", type: "button", disabled: !settled || allKept,
       text: !v.rolled ? "Roll" : allKept ? "Roll" : `Roll ${5 - keptCount}`,
-      onClick: () => { const k = keep.slice(); keep = [false, false, false, false, false]; ui.act(v.rolled ? { type: "roll", keep: k } : { type: "roll" }); },
+      // (the kept marks are not cleared here: if the move does not go through, they are still there; the new roll sets them from what was kept)
+      onClick: () => { ui.act(v.rolled ? { type: "roll", keep: keep.slice() } : { type: "roll" }); },
     }));
   }
   rollerPanel.appendChild(foot);

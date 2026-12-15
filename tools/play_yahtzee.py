@@ -17,6 +17,9 @@ def buttons(p):
 
 def settle(p, ms=1000): time.sleep(ms / 1000)
 
+def kept_flags(p):
+    return p.page.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => d.classList.contains('kept'))")
+
 def dice_vals(p):
     return p.page.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => d.querySelectorAll('.pip').length)")
 
@@ -60,6 +63,11 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     v2 = dice_vals(a)
     check('kept dice stayed the same, two were rerolled', v2[2:] == kept, (v1, v2))
     check('one roll left', a.page.locator('.pipdot.on').count() == 1)
+    # his 12/14 report: "doesnt save the first roll and after they roll the numbers on the dice change": the dice kept for one roll must still be kept for the next
+    check('the dice kept for that roll are still marked kept afterwards', kept_flags(a) == [False, False, True, True, True], kept_flags(a))
+    check('so the next roll button counts only the two loose dice', a.page.get_by_role('button', name='Roll 2', exact=True).count() == 1 and a.page.get_by_role('button', name='Roll 5', exact=True).count() == 0, buttons(a))
+    for i in (2, 3, 4): dice.nth(i).click()            # let them go: now all five are loose
+    check('tapping a kept die lets it go again', kept_flags(a) == [False] * 5 and a.page.get_by_role('button', name='Roll 5', exact=True).count() == 1, kept_flags(a))
     a.page.get_by_role('button', name='Roll 5', exact=True).click(); settle(a, 1400)
     check('after the third roll there is no roll button', a.page.get_by_role('button', name=re.compile(r'^Roll')).count() == 0)
     check('and the dice can no longer be kept', a.page.locator('.yz-roller .die:not([disabled])').count() == 0)
@@ -93,6 +101,20 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     check('game over offers play again and the main menu', any('Play again' in n for n in buttons(a)) and any(n == 'Main menu' for n in buttons(a)), buttons(a))
     check('local game: no script errors', report([a]) == 0)
 
+    # ───────────────────────── saved game: reload in the middle of a turn ─────────────────────────
+    cy = b.player('Cy'); open_game(cy); cy.page.get_by_role('button', name='Start game').click(); settle(cy, 400)
+    cy.page.get_by_role('button', name='Roll', exact=True).click(); settle(cy, 1400)
+    f1 = dice_vals(cy)
+    for i in (0, 4): cy.page.locator('.yz-roller .die').nth(i).click()
+    cy.page.get_by_role('button', name='Roll 3', exact=True).click(); settle(cy, 1400)
+    f2 = dice_vals(cy)
+    check('saved game: kept dice kept their faces', f2[0] == f1[0] and f2[4] == f1[4], (f1, f2))
+    cy.page.reload(wait_until='domcontentloaded'); cy.page.wait_for_selector('#app .fade-in'); settle(cy, 400)
+    cy.click_text('Dice & Scoreboards'); cy.page.get_by_role('button', name='Yahtzee').first.click(); cy.wait_text('Game in progress')
+    cy.page.get_by_role('button', name='Resume game').click(); settle(cy, 800)
+    check('saved game: after a reload the turn is exactly as it was (dice, rolls left, kept dice)', dice_vals(cy) == f2 and cy.page.locator('.pipdot.on').count() == 1 and kept_flags(cy) == [True, False, False, False, True], (f2, dice_vals(cy), kept_flags(cy)))
+    check('saved game: no script errors', report([cy]) == 0)
+
     # ───────────────────────── online, two phones ─────────────────────────
     ann = b.player('Ann'); bo = b.player('Bo')
     open_game(ann, 'Online Room'); ann.page.get_by_role('button', name='Create room').click(); ann.wait_text('ROOM CODE')
@@ -108,6 +130,12 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     ann.page.get_by_role('button', name='Roll', exact=True).click(); settle(ann, 1500)
     check('both phones show the same dice', dice_vals(ann) == dice_vals(bo) and all(x > 0 for x in dice_vals(bo)), (dice_vals(ann), dice_vals(bo)))
     bo.shot('yz_online_bo_view')
+    # Ann keeps three dice and rolls the other two: the kept dice keep their faces and stay marked as kept, on both phones
+    first = dice_vals(ann)
+    for i in (2, 3, 4): ann.page.locator('.yz-roller .die').nth(i).click()
+    ann.page.get_by_role('button', name='Roll 2', exact=True).click(); settle(ann, 1600)
+    check('online: the kept dice kept their faces, both phones agree', dice_vals(ann)[2:] == first[2:] and dice_vals(ann) == dice_vals(bo), (first, dice_vals(ann), dice_vals(bo)))
+    check('online: the kept dice are still kept for the next roll (roller) and shown as kept (other phone)', kept_flags(ann) == [False, False, True, True, True] and kept_flags(bo) == [False, False, True, True, True], (kept_flags(ann), kept_flags(bo)))
     # Bo's phone drops the connection mid-turn and comes back by itself
     bo.page.evaluate("() => __lh.client.ws.close()")
     settle(bo, 1800)

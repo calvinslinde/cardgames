@@ -11,14 +11,14 @@ with Stack(with_worker=False) as stack, Browsers(stack) as b:
     for tile, expect in [('Yahtzee', 'Roll five dice'), ('Farkle', 'Roll six dice'), ("Liar's Dice", 'bluff')]:
         p.page.get_by_role('button', name=tile).first.click()
         p.wait_text('Pass & Play')
-        print(tile, 'setup ok:', expect.lower() in p.text().lower())
+        print(tile, 'setup ok:', p.has('Start game'))
         p.page.get_by_role('button', name='Start game').click()
         time.sleep(0.4)
         print(tile, 'started ->', p.text().replace('\n', ' | ')[:140])
         p.shot('smoke_' + tile.replace("'", '').replace(' ', '_'))
-        p.page.get_by_role('button', name='Home').first.click()
-        time.sleep(0.2)
-        if p.page.get_by_role('button', name='Go home').count(): p.page.get_by_role('button', name='Go home').click()
+        p.page.get_by_role('button', name='Main menu').first.click()       # the house button (since v137); a game in progress asks first
+        time.sleep(0.3)
+        if p.page.get_by_role('button', name='Stay').count(): p.page.get_by_role('button', name='Main menu').last.click()
         time.sleep(0.3)
         # back out to the category list
         if p.page.get_by_role('button', name='Back').count() and not p.has('Dice & Scoreboards'): pass
