@@ -1,6 +1,8 @@
 // Drawing and animating dice, shared by Yahtzee, Farkle, Liar's Dice and the dice roller.
 import { el } from "./ui.js";
 import { reduced } from "./fx.js";
+import { ROLL_MS, STAGGER_MS, LOCK_AT, THOCK_AT, shuffleTimes } from "./dice_timing.js";
+export { ROLL_MS, STAGGER_MS };
 
 const PIPS = {
   1: [[12, 12]],
@@ -79,17 +81,20 @@ export function clickTone(freq = 500, dur = 0.03, vol = 0.05, type = "sine") {
 const thock = () => { clickTone(150 + Math.random() * 60, 0.09, 0.07, "triangle"); clickTone(620 + Math.random() * 140, 0.025, 0.02); };
 
 // ── Rolling ──────────────────────────────────────────────────────────────────────────────────────────────────────
-export const ROLL_MS = 760;          // how long one die is in the air
-export const STAGGER_MS = 38;        // dice leave the hand one after another
 export const rollTotalMs = (n) => ROLL_MS + STAGGER_MS * Math.max(0, n - 1) + 40;
 
 // Throws the dice in `row` that are marked `rolling[i]`: each one tumbles in, bounces once, and settles. The faces
 // shuffle quickly at first and slow down, then lock onto the real value before the die comes to rest, so the roll reads
 // as physical rather than as a flicker. Returns a function that stops everything.
-export function tumbleDice(row, rolling, finals, onDone) {
+// `elapsed` is how long this throw has already been going: when the screen is redrawn part-way through a throw the new dice carry on from
+// where it is (the same moment of the flight, a face that is already the real one stays the real one) instead of being thrown all over again.
+export function tumbleDice(row, rolling, finals, onDone, elapsed = 0) {
   const dice = [...row.querySelectorAll(".die")];
   const timers = [];
   const calm = reduced();
+  const locked = [];                 // a die whose real face is showing is never shuffled again, whatever the timers do
+  const from = calm ? 0 : Math.max(0, elapsed);
+  const later = (fn, at) => timers.push(setTimeout(fn, Math.max(0, at - from)));
   dice.forEach((die, i) => {
     if (!rolling[i]) return;
     const face = die.querySelector(".die-svg");
@@ -99,21 +104,24 @@ export function tumbleDice(row, rolling, finals, onDone) {
     die.style.setProperty("--tx", `${side * (10 + Math.random() * 20)}px`);
     die.style.setProperty("--ty", `${-(34 + Math.random() * 26)}px`);
     die.style.setProperty("--rot", `${side * (200 + Math.random() * 260)}deg`);
-    die.style.setProperty("--delay", `${delay}ms`);
+    die.style.setProperty("--delay", `${delay - from}ms`);               // (a negative delay starts the flight part-way through)
     die.style.setProperty("--dur", `${ROLL_MS}ms`);
-    setPips(face, randomFace());
+    const settledFace = from >= delay + LOCK_AT;                         // this die already showed its real face before the redraw
+    locked[i] = settledFace;
+    setPips(face, settledFace ? finals[i] : randomFace());
     die.classList.add("tumbling");
-    let t = delay;
-    for (const gap of [55, 62, 74, 90, 112, 140]) { t += gap; timers.push(setTimeout(() => setPips(face, randomFace()), t)); }
-    timers.push(setTimeout(() => setPips(face, finals[i]), delay + ROLL_MS * 0.6));
-    timers.push(setTimeout(thock, delay + ROLL_MS * 0.4));
+    if (!settledFace) {
+      for (const at of shuffleTimes()) if (delay + at > from) later(() => { if (!locked[i]) setPips(face, randomFace()); }, delay + at);
+      later(() => { locked[i] = true; setPips(face, finals[i]); }, delay + LOCK_AT);
+    }
+    if (delay + THOCK_AT > from) later(thock, delay + THOCK_AT);
   });
   const n = rolling.filter(Boolean).length;
-  if (n && !calm) clickTone(900, 0.02, 0.03), setTimeout(() => clickTone(760, 0.02, 0.03), 70);
+  if (n && !calm && from < 80) clickTone(900, 0.02, 0.03), setTimeout(() => clickTone(760, 0.02, 0.03), 70);      // (not again when a redraw carries the throw on)
   timers.push(setTimeout(() => {
     dice.forEach((d, i) => { d.classList.remove("tumbling"); if (rolling[i]) setPips(d.querySelector(".die-svg"), finals[i]); });
     if (onDone) onDone();
-  }, calm ? 0 : rollTotalMs(dice.length)));
+  }, calm ? 0 : Math.max(0, rollTotalMs(dice.length) - from)));
   return () => timers.forEach(clearTimeout);
 }
 
@@ -128,15 +136,16 @@ export class RollAnimator {
     this.seq = seq;
     return grew;
   }
-  begin(ms) { this.until = Date.now() + (reduced() ? 0 : ms); }
+  begin(ms) { this.startedAt = Date.now(); this.until = this.startedAt + (reduced() ? 0 : ms); }
   get active() { return Date.now() < this.until; }
-  // Starts the throw once the dice are on screen, and calls done() when they have landed.
+  // Starts the throw once the dice are on screen, and calls done() when they have landed. Called again for the same throw (the screen was
+  // redrawn while the dice were in the air), it carries on from where the throw has got to.
   play(row, rolling, finals, done) {
     this.stop();
     if (!this.active) return;
     requestAnimationFrame(() => {
       if (!row.isConnected) return;
-      this.cancel = tumbleDice(row, rolling, finals);
+      this.cancel = tumbleDice(row, rolling, finals, undefined, Date.now() - (this.startedAt || Date.now()));
       this.timer = setTimeout(() => { this.timer = null; if (done) done(); }, Math.max(0, this.until - Date.now()) + 30);
     });
   }

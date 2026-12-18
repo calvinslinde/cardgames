@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         return pg, errors
     a, ea = phone('SmokeAnn')
     ver = a.evaluate("() => (document.documentElement.innerHTML.match(/var V=\"(\\d+)\"/) || [])[1]")
-    check('the live page loads and is the new version', ver == '140', ver)
+    check('the live page loads and is the new version', ver == '141', ver)
     check('the home screen shows the game groups', a.get_by_text('Dice & Scoreboards').count() >= 1 and a.get_by_text('Creative & Drawing').count() >= 1, a.inner_text('body')[:150])
     # a draw-a-card deck, one phone
     a.get_by_text('Cozy Card Games').first.click(); settle(400)
@@ -47,6 +47,11 @@ with sync_playwright() as pw:
     dice_of = lambda p: p.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => d.querySelectorAll('.pip').length)")
     kept_of = lambda p: p.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => d.classList.contains('kept'))")
     rest = a.evaluate("() => [...document.querySelectorAll('.yz-roller .die')].map(d => { const r = d.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })")
+    # v141: every frame of the first throw is recorded, to check that a die shows its real face when it comes to rest and never changes after that
+    a.evaluate("""() => { const rec = { rows: [], a0: null, t0: null }; window.__rec = rec;
+      const sample = () => { const now = performance.now(); const row = [...document.querySelectorAll('.yz-roller .die')].map(d => [d.querySelectorAll('.pip').length, d.classList.contains('tumbling') ? 1 : 0]);
+        const key = JSON.stringify(row), last = rec.rows[rec.rows.length - 1]; if (rec.a0 === null && rec.t0 !== null && row.some(c => c[1])) rec.a0 = now; if (!last || last.key !== key) rec.rows.push({ t: now, key, row }); requestAnimationFrame(sample); };
+      requestAnimationFrame(sample); document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.yz-foot .btn')) rec.t0 = performance.now(); }, true); }""")
     btn(a, re.compile(r'^Roll')).first.click()
     # v140: the dice can be marked as soon as they land, while the throw is still finishing (a tap used to be ignored for the first second)
     a.wait_for_function("() => document.querySelectorAll('.yz-roller .die.tumbling').length > 0", timeout=10000)
@@ -59,6 +64,14 @@ with sync_playwright() as pw:
     db = b.evaluate("() => [...document.querySelectorAll('.die')].map(d => d.querySelectorAll('.pip').length)")
     check('a roll on one phone shows the same dice on the other', da == db and sum(da) > 0, (da, db))
     check('the marks put on the dice during the throw are still there when it has landed', kept_of(a) == [False, False, True, True, True], kept_of(a))
+    rec = a.evaluate("() => window.__rec"); wrong = []; flips = []
+    for i in range(5):
+        rest_t = rec['a0'] + i * 38 + 760
+        faces = [(r['t'], r['row'][i][0]) for r in rec['rows'] if r['t'] >= rec['t0']]
+        at_rest = [f for t, f in faces if t <= rest_t][-1]; final = faces[-1][1]
+        if at_rest != final: wrong.append((i, at_rest, final))
+        if any(f != at_rest for t, f in faces if t > rest_t): flips.append(i)
+    check('every die shows its real face when it comes to rest and never changes after that (frame by frame, live)', not wrong and not flips, (wrong, flips))
     # v139: keep three dice, roll the other two: the kept dice keep their faces and stay marked as kept, on both phones
     btn(a, 'Roll 2', exact=True).click(); settle(2200)
     da2, db2 = dice_of(a), dice_of(b)
