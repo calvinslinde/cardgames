@@ -53,6 +53,7 @@ with sync_playwright() as pw:
         const key = JSON.stringify(row), last = rec.rows[rec.rows.length - 1]; if (rec.a0 === null && rec.t0 !== null && row.some(c => c[1])) rec.a0 = now; if (!last || last.key !== key) rec.rows.push({ t: now, key, row }); requestAnimationFrame(sample); };
       requestAnimationFrame(sample); document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.yz-foot .btn')) rec.t0 = performance.now(); }, true); }""")
     card_h = lambda: a.evaluate("() => Math.round(document.querySelector('.yz-card-wrap').getBoundingClientRect().height * 10) / 10")
+    a.evaluate("() => document.fonts.ready"); settle(1200)          # (the first second after a game opens is the page settling: fonts, the first draw)
     h_before = card_h()
     btn(a, re.compile(r'^Roll')).first.click()
     # v140: the dice can be marked as soon as they land, while the throw is still finishing (a tap used to be ignored for the first second)
