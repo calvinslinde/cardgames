@@ -28,7 +28,7 @@ def play_turn(p, rolls=1):
     p.page.get_by_role('button', name='Roll', exact=True).click(); settle(p, 1350)
     for _ in range(rolls - 1):
         p.page.get_by_role('button', name=re.compile(r'^Roll \d')).click(); settle(p, 1350)
-    cell = p.page.locator('.score-cell.preview-score').first
+    cell = p.page.locator('button.score-cell.preview-score').first
     cell.click()
     p.page.locator('.yz-confirm .btn').click(); settle(p, 150)
 
@@ -42,7 +42,9 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     check('no enter-0 / scratch / cancel / save buttons', not any(re.search(r'enter 0|scratch|cancel|save', n, re.I) for n in names), names)
     check('dice are blank before the first roll', dice_vals(a) == [0, 0, 0, 0, 0], dice_vals(a))
     check('blank dice cannot be kept (all disabled)', a.page.locator('.yz-roller .die:not([disabled])').count() == 0)
-    check('scoring is not offered before rolling', a.page.locator('.score-cell.preview-score').count() == 0)
+    check('scoring is not offered before rolling', a.page.locator('button.score-cell.preview-score').count() == 0)
+    check('but the open squares are already drawn, so the card does not change shape on the first throw', a.page.locator('span.score-cell.preview-score.idle').count() == 13, a.page.locator('span.score-cell.preview-score.idle').count())
+    check('and the confirm bar is in the page but hidden', a.page.locator('.yz-confirm.off').count() == 1)
     page_text = a.text()
     check('the page carries no instruction text', not re.search(r'Three rolls a turn|Tap the dice you want|Pick a box|Keep the dice you like', page_text), page_text[:300])
     check('a ? help button sits in the top right', a.page.get_by_role('button', name='How to play').count() == 1)
@@ -77,20 +79,20 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     a.shot('yz_help')
     a.page.get_by_role('button', name='Got it').click(); settle(a, 200)
     # pick a box: select, confirm bar appears with a value; score it
-    cells = a.page.locator('.score-cell.preview-score')
+    cells = a.page.locator('button.score-cell.preview-score')
     check('open boxes show what the dice are worth', cells.count() >= 5, cells.count())
     cells.nth(0).click()
-    check('tapping a box asks to confirm, one button', a.page.locator('.yz-confirm').count() == 1 and a.page.locator('.yz-confirm .btn').count() == 1)
+    check('tapping a box asks to confirm, one button', a.page.locator('.yz-confirm:not(.off)').count() == 1 and a.page.locator('.yz-confirm .btn').count() == 1)
     cells.nth(0).click()
-    check('tapping it again cancels', a.page.locator('.yz-confirm').count() == 0)
+    check('tapping it again cancels', a.page.locator('.yz-confirm:not(.off)').count() == 0)
     # a box the dice do not fit scores 0 with no special button
-    zero = a.page.locator('.score-cell.preview-score.zero')
+    zero = a.page.locator('button.score-cell.preview-score.zero')
     if zero.count():
         zero.first.click(); txt = a.page.locator('.yz-confirm').inner_text()
         check('a zero box says so and still uses the same single button', 'Score 0' in txt and a.page.locator('.yz-confirm .btn').count() == 1, txt)
         a.page.locator('.yz-confirm .btn').click(); settle(a, 200)
     else:
-        a.page.locator('.score-cell.preview-score').first.click(); a.page.locator('.yz-confirm .btn').click(); settle(a, 200)
+        a.page.locator('button.score-cell.preview-score').first.click(); a.page.locator('.yz-confirm .btn').click(); settle(a, 200)
     check('the turn passes to Player 2 with fresh blank dice', 'Player 2' in a.text() and dice_vals(a) == [0, 0, 0, 0, 0])
     # play the rest of the game (one roll per turn)
     t0 = time.time(); turns = 1
@@ -126,7 +128,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     ann.page.get_by_role('button', name='Start game').click()
     ann.wait_text('Your turn'); bo.wait_text("Ann's turn")
     check('only the player whose turn it is gets a roll button', ann.page.get_by_role('button', name='Roll', exact=True).count() == 1 and bo.page.get_by_role('button', name=re.compile('^Roll')).count() == 0)
-    check('the other player cannot keep dice or score', bo.page.locator('.yz-roller .die:not([disabled])').count() == 0 and bo.page.locator('.score-cell.preview-score').count() == 0)
+    check('the other player cannot keep dice or score', bo.page.locator('.yz-roller .die:not([disabled])').count() == 0 and bo.page.locator('button.score-cell.preview-score').count() == 0)
     ann.page.get_by_role('button', name='Roll', exact=True).click(); settle(ann, 1500)
     check('both phones show the same dice', dice_vals(ann) == dice_vals(bo) and all(x > 0 for x in dice_vals(bo)), (dice_vals(ann), dice_vals(bo)))
     bo.shot('yz_online_bo_view')
@@ -140,7 +142,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
     bo.page.evaluate("() => __lh.client.ws.close()")
     settle(bo, 1800)
     check('a dropped connection comes back on its own and the table is intact', 'Ann' in bo.text() and dice_vals(bo) == dice_vals(ann) and bo.page.evaluate("() => __lh.client.status") == 'open', bo.text()[:120])
-    ann.page.locator('.score-cell.preview-score').first.click(); ann.page.locator('.yz-confirm .btn').click(); settle(ann, 400)
+    ann.page.locator('button.score-cell.preview-score').first.click(); ann.page.locator('.yz-confirm .btn').click(); settle(ann, 400)
     bo.wait_text('Your turn')
     check('after scoring the turn moves to Bo', bo.page.get_by_role('button', name='Roll', exact=True).count() == 1 and ann.page.get_by_role('button', name=re.compile('^Roll')).count() == 0)
     # a reload loses the page but "Rejoin My Game" finds the seat by name

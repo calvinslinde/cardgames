@@ -6,7 +6,7 @@ import { icons } from "../icons.js";
 import { makeGame, turnBanner, podium } from "../gamekit.js";
 import * as Y from "../engines/yahtzee.js";
 import { dieButton, RollAnimator, rollTotalMs, clickTone } from "../dice_ui.js";
-import { changed, countUp } from "../fx.js";
+import { changed, isNew, countUp } from "../fx.js";
 
 const anim = new RollAnimator();
 let sel = null;                 // the box tapped but not scored yet: { cat, col }
@@ -25,10 +25,12 @@ let rollBtn = null;      // the Roll button on screen now
 let curView = null;      // the view they were drawn from
 let rollSent = { seq: -1, at: 0 };   // the roll just sent from this moment of the turn: a second tap must not send it again
 const KEEP_STORE = "lakehouse.yz.keep";
+let prevNums = null;               // the pencil numbers shown when the last throw landed: { turnId, rollSeq, nums }, so the next throw shows them (dimmed) instead of an empty card while the dice are in the air
+let cardScroll = { top: 0, left: 0 };   // where the scorecard was scrolled, so a redraw does not send it back to the top
 
 function resetUi() {
   sel = null; inkNow = null; viewTurn = -1; keep = [false, false, false, false, false]; keepKey = ""; keepGame = ""; entered = [0, 0, 0, 0, 0]; enteredKey = ""; viewing = null; lastMove = -1;
-  diceBtns = []; rollBtn = null; curView = null; rollSent = { seq: -1, at: 0 }; store.del(KEEP_STORE);
+  diceBtns = []; rollBtn = null; curView = null; rollSent = { seq: -1, at: 0 }; store.del(KEEP_STORE); prevNums = null; cardScroll = { top: 0, left: 0 };
   anim.stop(); anim.seq = null;
 }
 
@@ -61,6 +63,7 @@ function render(ui) {
   const v = ui.view;
   if (v.seq < lastSeq) resetUi();
   lastSeq = v.seq;
+  { const old = document.querySelector(".yz-card-wrap"); if (old) cardScroll = { top: old.scrollTop, left: old.scrollLeft }; }
 
   // say what someone else just scored
   if (v.last) {
@@ -148,73 +151,90 @@ function render(ui) {
     if (anim.active) setTimeout(() => { if (rollBtn === btn) paintMarks(); }, Math.max(0, anim.until - Date.now()) + 5);
   }
   rollerPanel.appendChild(foot);
-  // the only thing worth saying here: why some boxes are locked
-  if (mine && v.rolled && settled && !v.triple && Y.jokerFor(v, 0)) {
-    rollerPanel.appendChild(el("p", { className: "yz-note", text: `Extra YAHTZEE: use ${Y.CATS.find((c) => c.face === v.dice[0]).name} or a lower box` }));
+  // the only thing worth saying here: why some boxes are locked (a message that comes and goes, not a line that pushes the card down)
+  if (mine && v.rolled && settled && !v.triple && Y.jokerFor(v, 0) && isNew("yz.joker", `${v.turn}:${v.rollSeq}`)) {
+    toast(`Extra YAHTZEE: use ${Y.CATS.find((c) => c.face === v.dice[0]).name} or a lower box`);
   }
 
   if (anim.active && !v.physical) anim.play(diceNode, v.dice.map((_, i) => !v.held[i]), v.dice, () => ui.redraw());
 
   // ── Scorecard ───────────────────────────────────────────────────────────────────────────────────────────────────
+  // The card keeps one shape for the whole game: every square is the same box whether it holds a score, a pencil preview or nothing, and the player whose turn it is
+  // has their open squares drawn all turn. Between throws only the numbers inside change (his 12/18 ask: "not jump around so much ... numbers can update").
   const legal = mine && v.rolled && settled ? Y.legalCells(v) : [];
   const isLegal = (cat, col) => legal.some((c) => c.cat === cat && c.col === col);
-  const card = v.triple ? tripleCard(ui, v, legal, isLegal) : standardCard(ui, v, legal, isLegal);
-  if (settled && mine && v.rolled && changed("yz.settle", `${v.turn}:${v.rollSeq}`)) card.classList.add("fresh-preview");
+  const turnId = v.last ? v.last.seq : 0;                            // changes only when a box is scored
+  let stale = null;
+  if (settled && mine && v.rolled) prevNums = { turnId, rollSeq: v.rollSeq, nums: new Map(legal.map((c) => [`${c.cat}:${c.col}`, Y.valueFor(v, c.cat, c.col)])) };
+  else if (!settled && prevNums && prevNums.turnId === turnId && prevNums.rollSeq < v.rollSeq) stale = prevNums.nums;       // the dice are in the air: last throw's numbers, dimmed
+  const ctx = { settled, isLegal, stale };
+  const card = v.triple ? tripleCard(ui, v, ctx) : standardCard(ui, v, ctx);
+  queueMicrotask(() => { const c = document.querySelector(".yz-card-wrap"); if (c) { c.scrollTop = cardScroll.top; c.scrollLeft = cardScroll.left; } });
 
   const nodes = [turnBanner(mine && !ui.local ? "Your turn" : `${turnName}'s turn`, mine), rollerPanel];
   if (v.triple) nodes.push(tripleTabs(ui, v));
   nodes.push(card);
 
-  // One button commits the pick. A box your dice don't fit simply scores 0; there is no separate "enter 0".
-  if (sel) {
-    const val = Y.valueFor(v, sel.cat, sel.col);
-    nodes.push(el("div", { className: "yz-confirm" }, [
-      el("div", { className: "yz-confirm-text" }, [el("strong", { text: Y.CAT[sel.cat].name + (v.triple ? ` ×${sel.col + 1}` : "") })]),
+  // One button commits the pick. A box your dice don't fit simply scores 0; there is no separate "enter 0". The bar is always there for the player whose turn it is
+  // (hidden until a box is picked), so picking a box and scoring it never changes how tall the page is.
+  if (mine) {
+    const val = sel ? Y.valueFor(v, sel.cat, sel.col) : 0;
+    nodes.push(el("div", { className: "yz-confirm" + (sel ? "" : " off"), "aria-hidden": sel ? null : "true" }, [
+      el("div", { className: "yz-confirm-text" }, [el("strong", { text: sel ? Y.CAT[sel.cat].name + (v.triple ? ` ×${sel.col + 1}` : "") : "Pick a box" })]),
       el("button", {
-        className: "btn" + (val === 0 ? " ghost error" : ""), type: "button", text: `Score ${val}`,
-        onClick: () => { const s = sel; sel = null; ui.act({ type: "score", cat: s.cat, col: s.col }); },
+        className: "btn" + (val === 0 && sel ? " ghost error" : ""), type: "button", text: `Score ${val}`, disabled: !sel, tabindex: sel ? null : "-1",
+        onClick: () => { const s = sel; if (!s) return; sel = null; ui.act({ type: "score", cat: s.cat, col: s.col }); },
       }),
     ]));
   }
   return nodes;
 }
 
-function cellButton(ui, v, cat, col, legal, isLegal, p) {
+function cellButton(ui, v, cat, col, ctx, p) {
   const val = v.cells[p][cat.id][col];
   if (val !== null) {
     const inked = inkNow && inkNow.by === v.players[p] && inkNow.cat === cat.id && inkNow.col === col;
-    return el("span", { className: "yz-num" + (inked ? " inked" : ""), text: String(val) });
+    return el("span", { className: "yz-cell yz-num" + (inked ? " inked" : ""), text: String(val) });
   }
-  const active = p === v.turn && ui.canAct && v.rolled;
-  if (active && isLegal(cat.id, col)) {
+  // another player's open squares, or yours while someone else plays: the same box, nothing in it
+  if (p !== v.turn || !ui.canAct) return el("span", { className: "yz-cell yz-blank", "aria-hidden": "true" });
+  if (v.rolled && ctx.settled && ctx.isLegal(cat.id, col)) {
     const preview = Y.valueFor(v, cat.id, col);
     const on = sel && sel.cat === cat.id && sel.col === col;
     return el("button", {
-      type: "button", className: "score-cell empty preview-score" + (on ? " sel" : "") + (preview === 0 ? " zero" : ""),
+      type: "button", className: "yz-cell score-cell empty preview-score" + (on ? " sel" : "") + (preview === 0 ? " zero" : ""),
       "aria-label": `${cat.name}: ${preview} points`, "aria-pressed": on ? "true" : "false",
       text: String(preview),
       onClick: () => { sel = on ? null : { cat: cat.id, col }; ui.redraw(); },
     });
   }
-  return el("span", { className: "yz-empty", text: "" });
+  // your turn but nothing to pick yet (before the first throw, dice in the air, or a box the Joker rule rules out): the same dashed box, not pressable;
+  // while the dice are in the air it still shows last throw's number, dimmed, instead of going empty and then popping back
+  const key = `${cat.id}:${col}`;
+  const old = v.rolled && !ctx.settled && ctx.stale && ctx.stale.has(key) ? ctx.stale.get(key) : null;
+  return el("span", { className: "yz-cell score-cell empty preview-score idle" + (old !== null ? " stale" : ""), "aria-hidden": "true", text: old !== null ? String(old) : "" });
 }
 
-function standardCard(ui, v, legal, isLegal) {
+// the columns keep their widths whatever is written in them (fixed layout; a table with more players than fit scrolls sideways instead of squeezing)
+const cardTable = (nCols, head, rows) => el("table", { className: "yahtzee-table", "aria-label": "Scorecard", style: `min-width:${106 + nCols * 58}px` }, [
+  el("colgroup", {}, [el("col", { className: "yz-col-cat" }), ...Array.from({ length: nCols }, () => el("col"))]), el("thead", {}, [head]), el("tbody", {}, rows)]);
+
+function standardCard(ui, v, ctx) {
   const head = el("tr", {}, [el("th", { className: "yz-cat", text: "" }), ...v.players.map((n, p) => el("th", { className: p === v.turn ? "active" : "", text: n }))]);
   const rows = [];
   const totals = v.players.map((_, p) => Y.totals(v, p));
-  for (const cat of Y.CATS.filter((c) => c.section === "upper")) rows.push(catRow(ui, v, cat, legal, isLegal));
+  for (const cat of Y.CATS.filter((c) => c.section === "upper")) rows.push(catRow(ui, v, cat, ctx));
   rows.push(el("tr", { className: "sum" }, [el("td", { className: "yz-cat", text: "Bonus (63+)" }), ...v.players.map((_, p) => el("td", { text: totals[p].cols[0].upperBonus ? "+35" : `${totals[p].cols[0].upper}/63` }))]));
-  for (const cat of Y.CATS.filter((c) => c.section === "lower")) rows.push(catRow(ui, v, cat, legal, isLegal));
+  for (const cat of Y.CATS.filter((c) => c.section === "lower")) rows.push(catRow(ui, v, cat, ctx));
   if (v.bonus.some((b) => b[0] > 0)) rows.push(el("tr", { className: "sum" }, [el("td", { className: "yz-cat", text: "Yahtzee bonus" }), ...v.players.map((_, p) => el("td", { text: totals[p].cols[0].yahtzeeBonus ? `+${totals[p].cols[0].yahtzeeBonus}` : "" }))]));
-  rows.push(el("tr", { className: "total" }, [el("td", { className: "yz-cat", text: "Total" }), ...v.players.map((_, p) => { const td = el("td", { text: "" }); countUp(`yz.total.${p}`, td, totals[p].grand, 800); return td; })]));
-  return el("div", { className: "yz-card-wrap" }, [el("table", { className: "yahtzee-table", "aria-label": "Scorecard" }, [el("thead", {}, [head]), el("tbody", {}, rows)])]);
+  rows.push(el("tr", { className: "total" }, [el("td", { className: "yz-cat", text: "Total" }), ...v.players.map((_, p) => { const td = el("td", { text: "" }); countUp(`yz.total.${p}`, td, totals[p].grand, 400); return td; })]));
+  return el("div", { className: "yz-card-wrap" }, [cardTable(v.players.length, head, rows)]);
 }
 
-function catRow(ui, v, cat, legal, isLegal) {
+function catRow(ui, v, cat, ctx) {
   return el("tr", {}, [
     el("td", { className: "yz-cat" }, [el("div", { className: "yz-cat-name", text: cat.name }), el("div", { className: "yz-cat-hint", text: cat.hint })]),
-    ...v.players.map((_, p) => el("td", { className: p === v.turn ? "active" : "" }, [cellButton(ui, v, cat, 0, legal, isLegal, p)])),
+    ...v.players.map((_, p) => el("td", { className: p === v.turn ? "active" : "" }, [cellButton(ui, v, cat, 0, ctx, p)])),
   ]);
 }
 
@@ -225,22 +245,22 @@ function tripleTabs(ui, v) {
   }, [el("span", { className: "tt-name", text: n }), el("span", { className: "tt-pts", text: `${Y.totals(v, p).grand}` })])));
 }
 
-function tripleCard(ui, v, legal, isLegal) {
+function tripleCard(ui, v, ctx) {
   const p = viewing;
   const t = Y.totals(v, p);
   const head = el("tr", {}, [el("th", { className: "yz-cat", text: "" }), ...[1, 2, 3].map((m) => el("th", { text: `×${m}` }))]);
   const rows = [];
   const catRow3 = (cat) => el("tr", {}, [
     el("td", { className: "yz-cat" }, [el("div", { className: "yz-cat-name", text: cat.name }), el("div", { className: "yz-cat-hint", text: cat.hint })]),
-    ...[0, 1, 2].map((col) => el("td", { className: p === v.turn ? "active" : "" }, [cellButton(ui, v, cat, col, legal, isLegal, p)])),
+    ...[0, 1, 2].map((col) => el("td", { className: p === v.turn ? "active" : "" }, [cellButton(ui, v, cat, col, ctx, p)])),
   ]);
   for (const cat of Y.CATS.filter((c) => c.section === "upper")) rows.push(catRow3(cat));
   rows.push(el("tr", { className: "sum" }, [el("td", { className: "yz-cat", text: "Bonus (63+)" }), ...t.cols.map((c) => el("td", { text: c.upperBonus ? "+35" : `${c.upper}/63` }))]));
   for (const cat of Y.CATS.filter((c) => c.section === "lower")) rows.push(catRow3(cat));
   rows.push(el("tr", { className: "sum" }, [el("td", { className: "yz-cat", text: "Yahtzee bonus" }), ...t.cols.map((c) => el("td", { text: c.yahtzeeBonus ? `+${c.yahtzeeBonus}` : "" }))]));
   rows.push(el("tr", { className: "sum" }, [el("td", { className: "yz-cat", text: "Column × multiplier" }), ...t.cols.map((c) => el("td", { text: String(c.scaled) }))]));
-  rows.push(el("tr", { className: "total" }, [el("td", { className: "yz-cat", text: "Total" }), (() => { const td = el("td", { colSpan: "3", text: "" }); countUp(`yz.total.${p}`, td, t.grand, 800); return td; })()]));
-  return el("div", { className: "yz-card-wrap" }, [el("table", { className: "yahtzee-table", "aria-label": "Scorecard" }, [el("thead", {}, [head]), el("tbody", {}, rows)])]);
+  rows.push(el("tr", { className: "total" }, [el("td", { className: "yz-cat", text: "Total" }), (() => { const td = el("td", { colSpan: "3", text: "" }); countUp(`yz.total.${p}`, td, t.grand, 400); return td; })()]));
+  return el("div", { className: "yz-card-wrap" }, [cardTable(3, head, rows)]);
 }
 
 function renderDone(ui) {

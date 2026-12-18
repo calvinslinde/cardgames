@@ -26,7 +26,7 @@ with Stack(with_worker=True) as stack, Browsers(stack, viewport=VP) as b:
     # cover screen and a Yahtzee mid-game with a box picked
     open_game(a, 'Dice & Scoreboards', 'Yahtzee'); btn(a, 'Start game').click(); settle(800)
     btn(a, re.compile(r'^Roll')).first.click(); settle(1800)
-    a.page.locator('.score-cell').nth(2).click(); settle(700); a.shot(f'{TAG}_yz_confirm')
+    a.page.locator('button.score-cell').nth(2).click(); settle(700); a.shot(f'{TAG}_yz_confirm')
     go_home(a); open_game(a, 'Dice & Scoreboards', "Liar's Dice"); btn(a, 'Start game').click(); settle(700); a.shot(f'{TAG}_cover')
     cover(a)
     # Liar's Dice reveal: bid then call

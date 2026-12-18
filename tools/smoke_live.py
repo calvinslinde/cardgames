@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         return pg, errors
     a, ea = phone('SmokeAnn')
     ver = a.evaluate("() => (document.documentElement.innerHTML.match(/var V=\"(\\d+)\"/) || [])[1]")
-    check('the live page loads and is the new version', ver == '141', ver)
+    check('the live page loads and is the new version', ver == '142', ver)
     check('the home screen shows the game groups', a.get_by_text('Dice & Scoreboards').count() >= 1 and a.get_by_text('Creative & Drawing').count() >= 1, a.inner_text('body')[:150])
     # a draw-a-card deck, one phone
     a.get_by_text('Cozy Card Games').first.click(); settle(400)
@@ -52,11 +52,14 @@ with sync_playwright() as pw:
       const sample = () => { const now = performance.now(); const row = [...document.querySelectorAll('.yz-roller .die')].map(d => [d.querySelectorAll('.pip').length, d.classList.contains('tumbling') ? 1 : 0]);
         const key = JSON.stringify(row), last = rec.rows[rec.rows.length - 1]; if (rec.a0 === null && rec.t0 !== null && row.some(c => c[1])) rec.a0 = now; if (!last || last.key !== key) rec.rows.push({ t: now, key, row }); requestAnimationFrame(sample); };
       requestAnimationFrame(sample); document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.yz-foot .btn')) rec.t0 = performance.now(); }, true); }""")
+    card_h = lambda: a.evaluate("() => Math.round(document.querySelector('.yz-card-wrap').getBoundingClientRect().height * 10) / 10")
+    h_before = card_h()
     btn(a, re.compile(r'^Roll')).first.click()
     # v140: the dice can be marked as soon as they land, while the throw is still finishing (a tap used to be ignored for the first second)
     a.wait_for_function("() => document.querySelectorAll('.yz-roller .die.tumbling').length > 0", timeout=10000)
     settle(850)
     for i in (2, 3, 4): a.touchscreen.tap(rest[i][0], rest[i][1])
+    h_air = card_h()
     early = kept_of(a)
     check('dice tapped as the throw is still finishing are marked at once', early == [False, False, True, True, True], early)
     settle(1900)
@@ -64,6 +67,8 @@ with sync_playwright() as pw:
     db = b.evaluate("() => [...document.querySelectorAll('.die')].map(d => d.querySelectorAll('.pip').length)")
     check('a roll on one phone shows the same dice on the other', da == db and sum(da) > 0, (da, db))
     check('the marks put on the dice during the throw are still there when it has landed', kept_of(a) == [False, False, True, True, True], kept_of(a))
+    h_landed = card_h()
+    check('v142: the scorecard is the same height before the throw, in the air and landed (it used to grow and shrink on every throw)', abs(h_before - h_air) <= 0.6 and abs(h_air - h_landed) <= 0.6, (h_before, h_air, h_landed))
     rec = a.evaluate("() => window.__rec"); wrong = []; flips = []
     for i in range(5):
         rest_t = rec['a0'] + i * 38 + 760

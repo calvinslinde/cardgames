@@ -135,7 +135,7 @@ with Stack(with_worker=True) as stack, Browsers(stack) as b:
             base = st1['held']
             if st1['rollsLeft'] == 0: break
         wait_until(t0, 1.5)
-        cell = p.page.locator('.score-cell.preview-score').first
+        cell = p.page.locator('button.score-cell.preview-score').first
         if cell.count():
             cell.click(); p.page.locator('.yz-confirm .btn').click(); time.sleep(0.25)
         turns += 1

@@ -91,7 +91,7 @@ with Stack(with_worker=False) as stack, Browsers(stack) as b:
         # next roll: keep a different set of dice each time (never all five)
         st = p.page.evaluate("() => ({ left: window.__lh.local.state.rollsLeft })")
         if st['left'] == 0:
-            p.page.locator('.score-cell.preview-score').first.click(); p.page.locator('.yz-confirm .btn').click(); time.sleep(0.3)
+            p.page.locator('button.score-cell.preview-score').first.click(); p.page.locator('.yz-confirm .btn').click(); time.sleep(0.3)
             kept = [False] * 5
             continue
         keep_now = [(r + i) % 3 == 0 for i in range(5)]
@@ -113,7 +113,7 @@ with Stack(with_worker=False) as stack, Browsers(stack) as b:
         if r < 3:
             st = p2.page.evaluate("() => window.__lh.local.state.rollsLeft")
             if st == 0:
-                p2.page.locator('.score-cell.preview-score').first.click(); p2.page.locator('.yz-confirm .btn').click(); time.sleep(0.3)
+                p2.page.locator('button.score-cell.preview-score').first.click(); p2.page.locator('.yz-confirm .btn').click(); time.sleep(0.3)
             for i in range(5):                               # let every die go (marks are kept between rolls)
                 if p2.page.evaluate("(i) => document.querySelectorAll('.yz-roller .die')[i].classList.contains('kept')", i): p2.page.locator('.yz-roller .die').nth(i).click()
     check(f'redraws in the middle of a throw do not change a die once it shows its real face ({n2} rolls)', not bad_redraw, bad_redraw[:4])

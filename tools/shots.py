@@ -17,7 +17,7 @@ with Stack(with_worker=False) as stack, Browsers(stack) as b:
         p.page.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', f's_yz_roll_{ms}.png'))
     settle(900); p.shot('s_yz_rolled')
     # pick a box
-    p.page.locator('.score-cell.preview-score').first.click(); settle(300); p.shot('s_yz_confirm')
+    p.page.locator('button.score-cell.preview-score').first.click(); settle(300); p.shot('s_yz_confirm')
     p.page.evaluate('window.scrollTo(0, 340)'); settle(300); p.shot('s_yz_confirm_scrolled')
     p.page.locator('.yz-confirm .btn').click(); settle(900); p.shot('s_yz_scored')
     p.page.get_by_role('button', name='How to play').click(); settle(400); p.shot('s_yz_help')

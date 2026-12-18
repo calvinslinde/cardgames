@@ -2065,7 +2065,8 @@ input[type="text"]:focus, input[type="number"]:focus { border-color: var(--sunse
   background: linear-gradient(180deg, #fbf3df 0%, #f4e7c9 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 20px 34px -18px rgba(0, 0, 0, 0.75);
 }
-.yahtzee-table { width: 100%; border-collapse: collapse; color: var(--ink); }
+.yahtzee-table { width: 100%; border-collapse: collapse; color: var(--ink); table-layout: fixed; }          /* fixed: a column keeps its width whatever is written in it */
+.yahtzee-table col.yz-col-cat { width: 106px; }
 .yahtzee-table th, .yahtzee-table td { padding: 3px 3px; text-align: center; }
 .yahtzee-table th {
   font-family: var(--font-ui); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: #7a5636;
@@ -2083,6 +2084,14 @@ input[type="text"]:focus, input[type="number"]:focus { border-color: var(--sunse
 .yahtzee-table tr.total td.yz-cat { font-family: var(--font-ui); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .yz-num { font-family: var(--font-display); font-weight: 750; font-size: 1.05rem; color: #1f3f78; }
 .yz-empty { opacity: 0.3; }
+/* The scorecard holds one shape all game (his 12/18 ask: it jumped around between throws; the numbers may change, nothing else should). Every square is the same box: a written score, a pencil
+   preview, a dashed empty square, or nothing at all; so a row is always the same height and the card is never taller on one throw than on the next. */
+.yahtzee-table td { height: 41px; vertical-align: middle; }
+.yahtzee-table .yz-cell { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 34px; min-width: 38px; max-width: 54px; margin: 0 auto; }
+.yahtzee-table .yz-num, .yahtzee-table .score-cell, .yahtzee-table tr.sum td, .yahtzee-table tr.total td { font-variant-numeric: tabular-nums; }
+.yz-blank { visibility: hidden; }
+.score-cell.empty.preview-score.idle { opacity: 0.5; pointer-events: none; cursor: default; background: rgba(255, 255, 255, 0.3); }
+.score-cell.empty.preview-score.idle.stale { opacity: 0.38; }
 .yahtzee-table .score-cell { max-width: 54px; min-width: 38px; height: 34px; margin: 0 auto; }
 .score-cell.empty.preview-score {
   opacity: 1; border: 1.5px dashed rgba(100, 62, 28, 0.6); border-radius: 50px; background: rgba(255, 255, 255, 0.55); color: #a3470f;
@@ -2100,6 +2109,7 @@ input[type="text"]:focus, input[type="number"]:focus { border-color: var(--sunse
 }
 .yz-confirm-text { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 1.02rem; font-weight: 650; }
 .yz-confirm .btn { width: auto; flex: 0 0 auto; margin: 0; min-height: 42px; }
+.yz-confirm.off { visibility: hidden; }          /* always in the page, so picking a box and scoring it never changes how tall it is */
 .triple-tabs-container { gap: 8px; padding: 6px; border-radius: 18px; background: rgba(0, 0, 0, 0.25); margin-bottom: 14px; }
 .triple-tab-btn { border-radius: 13px; min-width: 84px; padding: 7px 12px; }
 .triple-tab-btn.turn { box-shadow: inset 0 0 0 1.5px var(--sunset-soft); }
@@ -2212,10 +2222,8 @@ input[type="text"]:focus, input[type="number"]:focus { border-color: var(--sunse
 .turn-banner.pop { animation: banner-pop 0.5s var(--ease-spring) both; }
 
 /* Yahtzee: a score is written in (pencil colour to pen ink) and the pencil previews fade in when the dice stop */
-@keyframes ink-in { 0% { transform: scale(0.4) rotate(-8deg); opacity: 0; color: #c8631d; } 55% { transform: scale(1.3) rotate(2deg); opacity: 1; } 100% { transform: none; color: #1f3f78; } }
-.yz-num.inked { display: inline-block; animation: ink-in 0.7s var(--ease-spring) both; }
-@keyframes preview-in { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
-.yz-card-wrap.fresh-preview .score-cell.preview-score { animation: preview-in 0.4s var(--ease-spring) both; }
+@keyframes ink-in { 0% { opacity: 0.3; color: #c8631d; } 100% { opacity: 1; color: #1f3f78; } }
+.yz-num.inked { animation: ink-in 0.45s ease-out both; }          /* a score that has just been written settles from pencil colour to ink: no pop, nothing moves */
 
 /* Farkle: a farkle shakes, a bank flashes the row */
 @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
