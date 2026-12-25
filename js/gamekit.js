@@ -10,7 +10,7 @@ import { el, mount, mountKeep, toast, store } from "./ui.js";
 import { icons } from "./icons.js";
 import { RoomClient, listRooms } from "./net2.js";
 import { LocalGame } from "./local.js";
-import { cleanName, sameName } from "./engines/core.js";
+import { cleanName, sameName, botNames } from "./engines/core.js";
 import { clickTone } from "./dice_ui.js";
 import { nav } from "./registry.js";
 
@@ -323,6 +323,8 @@ class GameApp {
         cfg.setupExtra ? cfg.setupExtra(this) : null,
         el("button", { className: "btn gk-start", type: "button", style: "margin-top:6px;", text: "Start", onClick: () => this.startLocal(["Players"], opts) }),
       ].filter(Boolean));
+    } else if (this.tab === "local" && this.engine.meta.bots) {
+      this.setupWithComputers(body, opts, saveOpt);
     } else if (this.tab === "local") {
       const list = el("div", { className: "gk-names" });
       const drawNames = () => {
@@ -404,13 +406,79 @@ class GameApp {
     ]);
   }
 
+  // Setup for a game that can seat computer players. People are listed first, then the computers. A game with a fixed number of seats
+  // (meta.fill, e.g. 4 for Hearts) has the computers fill whatever seats the people leave empty; the others have an "Add computer" button.
+  setupWithComputers(body, opts, saveOpt) {
+    const cfg = this.cfg, meta = this.engine.meta;
+    const fill = meta.fill || 0;
+    const maxSeats = meta.max, minSeats = meta.min;
+    const holder = (i) => (cfg.namePlaceholder ? cfg.namePlaceholder(i) : `Player ${i + 1}`);
+    let names = store.get(`lakehouse.names.${cfg.id}`, cfg.localNames || [""]).slice(0, fill || maxSeats);
+    if (!names.length) names = [""];
+    const cpuKey = `lakehouse.cpu.${cfg.id}`;
+    let cpu = fill ? fill - names.length : Number(store.get(cpuKey, cfg.defaultComputers === undefined ? 1 : cfg.defaultComputers)) || 0;
+    const fix = () => {
+      if (fill) cpu = Math.max(0, fill - names.length);
+      cpu = Math.max(0, Math.min(cpu, maxSeats - names.length));
+      if (names.length + cpu < minSeats) cpu = minSeats - names.length;
+      store.set(cpuKey, cpu);
+    };
+    fix();
+    const list = el("div", { className: "gk-names" });
+    const cpuRow = el("div", { className: "gk-cpus" });
+    const addPerson = el("button", { type: "button", className: "btn ghost small", text: "+ Add player", style: "flex:1; margin:0;" });
+    const addCpu = el("button", { type: "button", className: "btn ghost small", text: "+ Add computer", style: "flex:1; margin:0;" });
+    const draw = () => {
+      fix();
+      list.replaceChildren(...names.map((nm, i) => el("div", { className: "gk-name-row" }, [
+        el("input", {
+          type: "text", value: nm, maxlength: "14", placeholder: holder(i), "aria-label": `${holder(i)} name`,
+          onInput: (e) => { names[i] = e.target.value; store.set(`lakehouse.names.${cfg.id}`, names); },
+        }),
+        names.length > 1 ? el("button", { type: "button", className: "icon-btn", "aria-label": `Remove player ${i + 1}`, text: "✕", onClick: () => { names.splice(i, 1); draw(); } }) : null,
+      ])));
+      const cpuNames = botNames(cpu, names.map((n, i) => cleanName(n) || holder(i)));
+      cpuRow.replaceChildren(...cpuNames.map((n) => el("div", { className: "gk-cpu" }, [
+        el("span", { className: "gk-cpu-name", text: n }),
+        el("span", { className: "gk-cpu-tag", text: "computer" }),
+        !fill && names.length + cpu > minSeats ? el("button", { type: "button", className: "icon-btn", "aria-label": `Remove ${n}`, text: "✕", onClick: () => { cpu--; draw(); } }) : null,
+      ])));
+      if (!cpuNames.length) cpuRow.replaceChildren(el("p", { className: "muted", style: "margin:0; font-size:0.85rem;", text: "No computer players." }));
+      addPerson.disabled = fill ? names.length >= fill : names.length + cpu >= maxSeats && cpu === 0;
+      addCpu.disabled = names.length + cpu >= maxSeats;
+      addCpu.style.display = fill ? "none" : "";
+    };
+    addPerson.onclick = () => {
+      if (names.length + (fill ? 0 : cpu) >= (fill || maxSeats)) { if (!fill && cpu > 0) { cpu--; } else { toast(`Up to ${fill || maxSeats} players.`); return; } }
+      names.push(""); draw();
+    };
+    addCpu.onclick = () => { if (names.length + cpu >= maxSeats) { toast(`Up to ${maxSeats} at the table.`); return; } cpu++; draw(); };
+    draw();
+    body.append(...[
+      el("div", { className: "gk-label", text: cfg.localLabel || "Players" }), list,
+      el("div", { className: "gk-addrow" }, [addPerson, addCpu]),
+      el("div", { className: "gk-label", style: "margin-top:12px;", text: fill ? "Computers fill the empty seats" : "Computers" }), cpuRow,
+      this.optionsBlock(opts, saveOpt, false, true),
+      cfg.setupExtra ? cfg.setupExtra(this) : null,
+      el("button", {
+        className: "btn gk-start", type: "button", style: "margin-top:14px;", text: "Start game",
+        onClick: () => {
+          const humans = names.map((n, i) => cleanName(n) || holder(i));
+          store.set(`lakehouse.names.${cfg.id}`, humans);
+          const cpus = botNames(cpu, humans);
+          this.startLocal([...humans, ...cpus], opts, cpus);
+        },
+      }),
+    ].filter(Boolean));
+  }
+
   // ── Pass and play ───────────────────────────────────────────────────────────────────────────────────────────────
-  startLocal(names, options) {
+  startLocal(names, options, bots = []) {
     const lower = names.map((n) => n.toLowerCase());
     if (new Set(lower).size !== lower.length) { toast("Each player needs a different name."); return; }
     try {
       const opts = this.engine.sanitize(options);
-      this.local = new LocalGame(this.engine, names, opts, this.localKey, this.cfg.payload ? this.cfg.payload(opts) : undefined);
+      this.local = new LocalGame(this.engine, names, opts, this.localKey, this.cfg.payload ? this.cfg.payload(opts) : undefined, bots);
     }
     catch (e) { toast(e.message); return; }
     this.local.onChange(() => this.drawLocal());
@@ -425,10 +493,18 @@ class GameApp {
     if (this.holdForFinger()) return;
     const g = this.local;
     const actor = g.actor;
-    const view = g.view();
-    const hand = this.cfg.handoff && !g.done ? this.cfg.handoff(view, g.state) : null;
+    // With computers at the table the phone shows the person holding it (their hand stays up while a computer plays); a cover is only
+    // needed when more than one person shares the phone, and never for a computer's turn.
+    const withBots = g.bots.length > 0;
+    const botActing = withBots && !!actor && g.isBot(actor);
+    const solo = withBots && g.humans.length === 1;            // one person and the computers: their hand is always the one on screen
+    // (several people on one phone: while a computer is playing nobody's hand is shown, so the next person to pick the phone up sees nothing)
+    const me = withBots ? (solo ? g.viewer : (botActing || !actor ? null : actor)) : actor;
+    const view = withBots ? g.view(me) : g.view();
+    const needCover = !withBots || (g.humans.length > 1 && !botActing);
+    const hand = needCover && this.cfg.handoff && !g.done ? this.cfg.handoff(view, g.state) : null;
     if (hand && this.coverKey !== hand.key) { this.drawCover(hand); return; }
-    const ui = this.makeUI({ local: true, me: actor, view, snap: null });
+    const ui = this.makeUI({ local: true, me, view, snap: null });
     this.draw(ui, "game", `${this.cfg.title}`, () => this.askLeave(), "Back");
   }
 
@@ -526,9 +602,11 @@ class GameApp {
     const connected = s.roster.filter((r) => r.connected).length;
     const need = Math.max(0, s.min - connected);
 
-    const roster = el("div", { className: "roster" }, s.roster.map((r) => el("div", { className: "roster-row" }, [
-      el("span", { className: "dot " + (r.connected ? "on" : "off"), title: r.connected ? "here" : "away" }),
+    const meta = this.engine.meta;
+    const roster = el("div", { className: "roster" }, s.roster.map((r) => el("div", { className: "roster-row" + (r.bot ? " bot" : "") }, [
+      el("span", { className: "dot " + (r.connected ? "on" : "off"), title: r.bot ? "computer" : r.connected ? "here" : "away" }),
       el("span", { className: "rname", text: r.name + (r.name === me ? " (you)" : "") }),
+      r.bot ? el("span", { className: "gk-cpu-tag", text: "computer" }) : null,
       r.name === s.host ? el("span", { className: "badge-host", text: "👑 Host" }) : null,
       isHost && r.name !== me ? el("button", { type: "button", className: "icon-btn", "aria-label": `Remove ${r.name}`, text: "✕", onClick: () => this.client.kick(r.name) }) : null,
     ])));
@@ -547,6 +625,10 @@ class GameApp {
         codeBox,
         el("div", { className: "gk-label", style: "margin-top:16px; text-align:left;", text: `At the table (${s.roster.length}/${s.max})` }),
         roster,
+        isHost && meta.bots && !meta.fill && s.roster.length < s.max
+          ? el("button", { type: "button", className: "btn ghost small", style: "width:100%; margin-top:6px;", text: "+ Add computer", onClick: () => this.client.addBot() })
+          : null,
+        meta.fill ? el("p", { className: "muted", style: "margin:8px 0 0; font-size:0.85rem;", text: s.roster.length >= meta.fill ? "The table is full." : `Empty seats are played by the computer (${s.roster.length} of ${meta.fill} filled).` }) : null,
         cfg.lobbyExtra ? cfg.lobbyExtra(this, s, isHost) : null,
         this.optionList().length ? this.optionsBlock(s.options, (k, v) => this.client.setOptions({ [k]: v }), !isHost) : null,
         isHost && cfg.setupExtra ? cfg.setupExtra(this) : null,
@@ -576,14 +658,18 @@ class GameApp {
     const app = this;
     const actor = local ? this.local.actor : snap.actor;
     const roster = snap ? snap.roster : null;
+    const botActing = local && this.local.bots.length > 0 && !!actor && this.local.isBot(actor);
     const ui = {
       cfg: this.cfg,
       local, me, view, snap, actor, roster,
       players: local ? this.local.players : snap.roster.map((r) => r.name),
+      bots: local ? this.local.bots : snap.roster.filter((r) => r.bot).map((r) => r.name),
+      humans: local ? this.local.humans : snap.roster.filter((r) => !r.bot).map((r) => r.name),
+      hotseat: local && this.local.humans.length > 1,
       isHost: local ? true : snap.host === me,
       watching: !local && !me,
-      canAct: local ? true : !!me && snap.actor === me,
-      mePending: local ? true : !!me && (snap.pending || []).includes(me),
+      canAct: local ? !botActing : !!me && snap.actor === me,
+      mePending: local ? !botActing : !!me && (snap.pending || []).includes(me),
       done: this.engine.isDone(view),
       status: local ? "open" : this.client.status,
       act(action) { return app.act(action); },

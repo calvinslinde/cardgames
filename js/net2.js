@@ -135,6 +135,7 @@ export class RoomClient {
   setOptions(options) { return this.send({ t: "options", options }); }
   skip(name) { return this.send({ t: "skip", name }); }
   kick(name) { return this.send({ t: "kick", name }); }
+  addBot() { return this.send({ t: "addbot" }); }
   again() { return this.send({ t: "again" }); }
   eph(data) { return this.send({ t: "eph", data }); }
 

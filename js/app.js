@@ -16,6 +16,20 @@ import { starters, nav } from "./registry.js";
 import { start as startYahtzee } from "./games/yahtzee.js";
 import { start as startFarkle } from "./games/farkle.js";
 import { start as startLiarsDice } from "./games/liars_dice.js";
+import { start as startHearts } from "./games/hearts.js";
+import { start as startSpades } from "./games/spades.js";
+import { start as startEuchre } from "./games/euchre.js";
+import { start as startCheckers } from "./games/checkers.js";
+import { start as startGinRummy } from "./games/ginrummy.js";
+import { start as startCribbage } from "./games/cribbage.js";
+import { start as startMancala } from "./games/mancala.js";
+import { start as startCodeBreaker } from "./games/codebreaker.js";
+import { start as startSeaBattle } from "./games/seabattle.js";
+import { start as startDominoes } from "./games/dominoes.js";
+import { start as startBackgammon } from "./games/backgammon.js";
+import { start as startDotsBoxes } from "./games/dotsboxes.js";
+import { start as startOhHell } from "./games/ohhell.js";
+import { start as startCrazyEights } from "./games/crazyeights.js";
 import { startStandaloneRoller as startDiceRoller } from "./games/dice_hub.js";
 import { start as startQuiplash } from "./games/quiplash.js";
 import { start as startTelestrations } from "./games/telestrations.js";
@@ -84,7 +98,7 @@ const GAME_STARTERS = {
           chronicles: startChronicles, quiplash: startQuiplash,
           telestrations: startTelestrations, blank_slate: startBlankSlate,
           farkle: startFarkle, headsup: startHeadsup, charades: startCharades,
-          liars_dice: startLiarsDice, yahtzee: startYahtzee,
+          liars_dice: startLiarsDice, yahtzee: startYahtzee, hearts: startHearts, spades: startSpades, euchre: startEuchre, checkers: startCheckers, ginrummy: startGinRummy, cribbage: startCribbage, mancala: startMancala, codebreaker: startCodeBreaker, seabattle: startSeaBattle, dominoes: startDominoes, backgammon: startBackgammon, dotsboxes: startDotsBoxes, ohhell: startOhHell, crazyeights: startCrazyEights,
           catchphrase: catchphrase.start,
           // Cozy and Zesty Most Likely To are separate decks — routing every
           // "meeting" room to the Zesty one silently swapped the deck.
@@ -264,6 +278,104 @@ const GAMES = [
     start: startLiarsDice,
     familyFriendly: true,
     badgeColor: "linear-gradient(145deg, hsl(250,65%,56%), hsl(250,55%,40%))",
+  },
+  {
+    id: "hearts", icon: icons.hearts, title: "Hearts",
+    blurb: "Dodge the hearts and the queen of spades, or shoot the moon. Four players, and the computer fills any empty seat.",
+    start: startHearts,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(350,68%,52%), hsl(350,60%,34%))",
+  },
+  {
+    id: "crazyeights", icon: icons.eights, title: "Crazy Eights",
+    blurb: "Match the suit or the number and be first out; an eight is wild. Two to six players, with optional twists.",
+    start: startCrazyEights,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(196,52%,42%), hsl(204,54%,26%))",
+  },
+  {
+    id: "ohhell", icon: icons.cardfan, title: "Oh Hell",
+    blurb: "Bid exactly how many tricks you'll win, then take exactly that many. Four players, and the computer fills any empty seat.",
+    start: startOhHell,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(8,56%,46%), hsl(4,56%,28%))",
+  },
+  {
+    id: "spades", icon: icons.spades, title: "Spades",
+    blurb: "Bid your tricks, partner across the table, and watch the bags. Four players, and the computer fills any empty seat.",
+    start: startSpades,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(215,30%,40%), hsl(215,34%,22%))",
+  },
+  {
+    id: "euchre", icon: icons.clubs, title: "Euchre",
+    blurb: "Bowers, trump and loners. Four players in partnerships, and the computer fills any empty seat.",
+    start: startEuchre,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(160,48%,38%), hsl(160,52%,22%))",
+  },
+  {
+    id: "ginrummy", icon: icons.cardfan, title: "Gin Rummy",
+    blurb: "Make runs and sets, then knock before your friend does. Online, on one phone, or against the computer.",
+    start: startGinRummy,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(32,70%,46%), hsl(30,66%,28%))",
+  },
+  {
+    id: "cribbage", icon: icons.pegboard, title: "Cribbage",
+    blurb: "Fifteens, pairs and runs on a wooden pegging board. Online, on one phone, or against the computer.",
+    start: startCribbage,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(28,58%,42%), hsl(24,60%,24%))",
+  },
+  {
+    id: "mancala", icon: icons.gem, title: "Mancala",
+    blurb: "Sow the stones round the board, win extra turns and capture. A friend online, on one phone, or the computer.",
+    start: startMancala,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(172,44%,38%), hsl(176,48%,22%))",
+  },
+  {
+    id: "codebreaker", icon: icons.gem, title: "Code Breaker",
+    blurb: "Make a secret colour code, or crack your friend's from the black and white pins. A friend online, on one phone, or the computer.",
+    start: startCodeBreaker,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(262,44%,46%), hsl(258,46%,28%))",
+  },
+  {
+    id: "seabattle", icon: icons.canoe, title: "Sea Battle",
+    blurb: "Hide your fleet, then hunt theirs on a grid. A friend online, on one phone, or the computer.",
+    start: startSeaBattle,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(205,50%,40%), hsl(210,56%,22%))",
+  },
+  {
+    id: "dominoes", icon: icons.dominoes, title: "Dominoes",
+    blurb: "Match the ends and be first out. Two to four players, online, on one phone, or against the computer.",
+    start: startDominoes,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(40,12%,42%), hsl(30,14%,22%))",
+  },
+  {
+    id: "backgammon", icon: icons.dice, title: "Backgammon",
+    blurb: "Race your checkers home, hit blots, bear off first. A friend online, on one phone, or the computer.",
+    start: startBackgammon,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(22,56%,40%), hsl(18,60%,22%))",
+  },
+  {
+    id: "dotsboxes", icon: icons.gem, title: "Dots and Boxes",
+    blurb: "Draw lines, close boxes, go again. Two to four players, online, on one phone, or against the computer.",
+    start: startDotsBoxes,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(36,60%,44%), hsl(30,58%,26%))",
+  },
+  {
+    id: "checkers", icon: icons.checkers, title: "Checkers",
+    blurb: "Jump to capture and crown your kings on a wooden board. A friend online, on one phone, or the computer.",
+    start: startCheckers,
+    familyFriendly: true,
+    badgeColor: "linear-gradient(145deg, hsl(18,62%,44%), hsl(18,60%,26%))",
   },
   {
     id: "virtual_roller", icon: icons.dice, title: "Virtual Dice Roller",
@@ -478,6 +590,22 @@ const CATEGORIES = [
     icon: () => icons.dice(),
     theme: "purple",
     gameIds: ["yahtzee", "farkle", "liars_dice", "virtual_roller"]
+  },
+  {
+    id: "classic_cards",
+    title: "Card Classics",
+    blurb: "Hearts and other old favourites on a felt table. Play friends online, on one phone, or against the computer.",
+    icon: () => icons.cardfan(),
+    theme: "felt",
+    gameIds: ["hearts", "spades", "euchre", "ohhell", "crazyeights", "ginrummy", "cribbage"]
+  },
+  {
+    id: "classic_boards",
+    title: "Board Classics",
+    blurb: "Wooden boards and pieces for two. Play a friend online, on one phone, or against the computer.",
+    icon: () => icons.checkers(),
+    theme: "wood",
+    gameIds: ["checkers", "backgammon", "dominoes", "mancala", "codebreaker", "seabattle", "dotsboxes"]
   }
 ];
 
@@ -516,7 +644,7 @@ const GAME_LABELS = {
   scribblio: "Scribbl.io", gartic: "Telephone Doodles", chronicles: "Cozy Chronicles",
   quiplash: "Quiplash", telestrations: "Telestrations", blank_slate: "Blank Slate",
   farkle: "Farkle", headsup: "Heads Up", charades: "Charades",
-  liars_dice: "Liar's Dice", yahtzee: "Yahtzee", catchphrase: "Catchphrase",
+  liars_dice: "Liar's Dice", yahtzee: "Yahtzee", catchphrase: "Catchphrase", hearts: "Hearts", spades: "Spades", ohhell: "Oh Hell", crazyeights: "Crazy Eights", euchre: "Euchre", checkers: "Checkers", ginrummy: "Gin Rummy", cribbage: "Cribbage", mancala: "Mancala", codebreaker: "Code Breaker", seabattle: "Sea Battle", dominoes: "Dominoes", backgammon: "Backgammon", dotsboxes: "Dots and Boxes",
   meeting: "Zesty Most Likely To", cabin_meeting: "Cabin Most Likely To",
   cam: "Cards Against Monkeys", cabin: "Cabin Fever",
   // Draw decks — these register rooms now, so label them properly instead of
@@ -746,6 +874,8 @@ const WORD_GAMES = [
     art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#e3e3e1"/><g transform="translate(9 9) scale(.87)"><rect x="1.5" y="1.5" width="59" height="59" rx="8" fill="#121212"/><g fill="#fff"><rect x="5" y="5" width="16" height="16" rx="1"/><rect x="23" y="5" width="16" height="16" rx="1"/><rect x="41" y="5" width="16" height="16" rx="1"/><rect x="5" y="23" width="16" height="16" rx="1"/></g><rect x="23" y="23" width="16" height="16" rx="1" fill="#d1b036"/><g fill="#6aaa64"><rect x="41" y="23" width="16" height="16" rx="1"/><rect x="5" y="41" width="16" height="16" rx="1"/><rect x="23" y="41" width="16" height="16" rx="1"/><rect x="41" y="41" width="16" height="16" rx="1"/></g></g></svg>' },
   { id: "connections", title: "Connections Table", blurb: "Everyone types words; the setter turns them into a puzzle.", href: "https://connections-table.gameassassin777.workers.dev/",
     art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#b5a8fc"/><rect x="9" y="9" width="54" height="54" rx="6" fill="#121212"/><rect x="12.5" y="14.5" width="47" height="9" rx="1.5" fill="#f9df6d"/><rect x="12.5" y="25.7" width="47" height="9" rx="1.5" fill="#a0c35a"/><rect x="12.5" y="36.9" width="47" height="9" rx="1.5" fill="#b0c4ef"/><rect x="12.5" y="48.1" width="47" height="9" rx="1.5" fill="#ba81c5"/></svg>' },
+  { id: "lettergrid", cls: "wg-chess", title: "Letter Grid", blurb: "A real-time word hunt for two to six: drag across the tiles.", href: "https://lettergrid-table.gameassassin777.workers.dev/",
+    art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/><g font-family="Helvetica Neue,Arial,sans-serif" font-weight="800" font-size="13" text-anchor="middle" fill="#2a1a0c">' + [["W", "O", "R"], ["L", "D", "S"], ["A", "B", "C"]].map((row, r) => row.map((ch, c) => `<rect x="${12 + c * 17}" y="${12 + r * 17}" width="15" height="15" rx="3" fill="${r === 0 ? "#f0c36a" : "#e9d9ae"}"/><text x="${19.5 + c * 17}" y="${24 + r * 17}">${ch}</text>`).join("")).join("") + '</g></svg>' },
   { id: "wordy", title: "A Little Wordy", blurb: "The secret-word tile game for 2 to 12 players, or teams.", href: "https://wordy-table.gameassassin777.workers.dev/",
     art: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#5b636e"/><g transform="rotate(-8 28 38)"><rect x="9" y="25" width="27" height="27" rx="5" fill="#44596b"/><rect x="9" y="22" width="27" height="27" rx="5" fill="#8aa3b6"/><text x="22.5" y="43" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="17" fill="#fff">A</text></g><g transform="rotate(7 48 34)"><rect x="34" y="18" width="28" height="28" rx="5" fill="#8f3427"/><rect x="34" y="15" width="28" height="28" rx="5" fill="#f55d55"/><text x="48" y="36" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="800" font-size="19" fill="#fff">W</text></g><path d="M12 58 Q36 52 60 58 L60 64 Q36 58 12 64Z" fill="#f14b4b"/></svg>' },
 ];
@@ -770,7 +900,7 @@ const BOARD_GAMES = [
 ];
 
 function gameShelf(title, blurb, list, cls) {
-  const grid = el("div", { className: "wg-grid" }, list.map((g) => el("a", { className: `wg wg-${g.id}`, href: g.href, rel: "noopener", "aria-label": `${g.title}: ${g.blurb}` }, [
+  const grid = el("div", { className: "wg-grid" }, list.map((g) => el("a", { className: `wg wg-${g.id}${g.cls ? " " + g.cls : ""}`, href: g.href, rel: "noopener", "aria-label": `${g.title}: ${g.blurb}` }, [
     el("span", { className: "wg-art", html: g.art }),
     el("span", { className: "wg-text" }, [
       el("span", { className: "wg-title", text: g.title }),
@@ -786,7 +916,27 @@ function gameShelf(title, blurb, list, cls) {
     grid,
   ]);
 }
-const boardGames = () => gameShelf("Board Games", "Chess with wooden pieces, on your phone or a big screen. Tap one to open it.", BOARD_GAMES, "boardgames");
+// The standalone Table apps built from the same kit as Chess Table: each has its own home page, live or a-move-a-day games, a computer, chat and rematches.
+const TABLE_URL = (slug) => `https://${slug}.gameassassin777.workers.dev/`;
+const disc = (cx, cy, r, f, st) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"${st ? ` stroke="${st}" stroke-width="1"` : ""}/>`;
+const TABLE_GAMES = [
+  { id: "checkers-table", cls: "wg-chess", title: "Checkers Table", blurb: "American, Russian, Brazilian and 10x10 draughts. Live, or a move a day.", href: TABLE_URL("checkers-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/>${checkerSvg(12, 12, 4, 12, "#e2c690", "#6a3a1c")}${disc(30, 18, 4.6, "#b23a26", "#5a1209")}${disc(54, 30, 4.6, "#b23a26", "#5a1209")}${disc(18, 42, 4.6, "#f1e6c8", "#8a7440")}${disc(42, 54, 4.6, "#f1e6c8", "#8a7440")}<path d="M38 52l1.5-3 2.5 2 2.5-2 1.5 3z" fill="#c9a24a"/></svg>` },
+  { id: "reversi-table", cls: "wg-chess", title: "Reversi Table", blurb: "Flip their discs by trapping them. 8x8 or a quick 6x6.", href: TABLE_URL("reversi-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/><rect x="11" y="11" width="50" height="50" rx="4" fill="#1f6a4a" stroke="#c9a24a" stroke-width="1.6"/><path d="M11 24h50M11 36h50M11 48h50M24 11v50M36 11v50M48 11v50" stroke="rgba(0,0,0,.35)" stroke-width="1"/>${disc(30, 30, 5, "#1b1513")}${disc(42, 30, 5, "#f3ead0")}${disc(30, 42, 5, "#f3ead0")}${disc(42, 42, 5, "#1b1513")}${disc(54, 42, 5, "#1b1513")}</svg>` },
+  { id: "mancala-table", cls: "wg-chess", title: "Mancala Table", blurb: "Kalah and Oware with glass stones. The board stands up on a phone.", href: TABLE_URL("mancala-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/><rect x="7" y="20" width="58" height="32" rx="14" fill="#7a4d27" stroke="#c9a24a" stroke-width="1.5"/>${[0, 1, 2, 3].map((i) => disc(21 + i * 10, 29, 4.2, "#2b170a") + disc(21 + i * 10, 43, 4.2, "#2b170a")).join("")}<rect x="10.5" y="24" width="6" height="24" rx="3" fill="#2b170a"/><rect x="55.5" y="24" width="6" height="24" rx="3" fill="#2b170a"/>${disc(31, 29, 1.7, "#3fa3a8")}${disc(41, 43, 1.7, "#f0a25a")}${disc(21, 43, 1.7, "#e0614a")}${disc(51, 29, 1.7, "#f4e7c4")}${disc(58.5, 36, 1.7, "#3fa3a8")}${disc(13.5, 36, 1.7, "#f0a25a")}</svg>` },
+  { id: "fourinarow-table", cls: "wg-chess", title: "Four in a Row", blurb: "Drop discs and line up four. Classic, big, five in a row and Pop Out.", href: TABLE_URL("fourinarow-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/><rect x="10" y="12" width="52" height="46" rx="6" fill="#1b5d63" stroke="#c9a24a" stroke-width="1.5"/>${[0, 1, 2, 3, 4].map((c) => [0, 1, 2, 3].map((r) => disc(18 + c * 9, 22 + r * 9.5, 3.6, (c === 1 && r === 3) || (c === 2 && r === 2) || (c === 3 && r === 1) || (c === 4 && r === 0) ? "#f0a25a" : (c + r) % 3 === 0 ? "#2fb3b8" : "#0f3f44")).join("")).join("")}</svg>` },
+  { id: "dominoes-table", cls: "wg-chess", title: "Dominoes Table", blurb: "Draw, Block or All Fives for two to four. Hidden hands are really hidden.", href: TABLE_URL("dominoes-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#3a1520"/><g transform="rotate(-14 30 40)"><rect x="12" y="28" width="38" height="19" rx="3.5" fill="#f1e6c8" stroke="#8a7440"/><path d="M31 29v17" stroke="#8a7440"/>${disc(19, 33, 1.7, "#2a140c")}${disc(24, 38, 1.7, "#2a140c")}${disc(19, 42, 1.7, "#2a140c")}${disc(38, 34, 1.7, "#2a140c")}${disc(43, 41, 1.7, "#2a140c")}</g><g transform="rotate(10 50 28)"><rect x="40" y="14" width="22" height="19" rx="3.5" fill="#f1e6c8" stroke="#8a7440"/><path d="M51 15v17" stroke="#8a7440"/>${disc(45, 23.5, 1.7, "#2a140c")}${disc(57, 20, 1.7, "#2a140c")}${disc(57, 27, 1.7, "#2a140c")}</g></svg>` },
+  { id: "seabattle-table", cls: "wg-chess", title: "Sea Battle Table", blurb: "Hidden fleets on a grid: Classic, Hit again and Salvo. Live or a move a day.", href: TABLE_URL("seabattle-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#12303f"/><rect x="10" y="10" width="52" height="52" rx="4" fill="#2a6684" stroke="#c9a24a" stroke-width="1.5"/><path d="M10 23h52M10 36h52M10 49h52M23 10v52M36 10v52M49 10v52" stroke="rgba(255,255,255,.18)" stroke-width="1"/><rect x="14" y="39" width="30" height="8" rx="4" fill="#6a7682"/>${disc(30, 20, 3.6, "#e0392a")}${disc(43, 30, 2.8, "#f2f2ee")}${disc(22, 56, 2.8, "#f2f2ee")}${disc(54, 44, 3.6, "#e0392a")}</svg>` },
+  { id: "codebreaker-table", cls: "wg-chess", title: "Code Breaker Table", blurb: "Make a code or crack one. Duel or Race, with computers that do both.", href: TABLE_URL("codebreaker-table"),
+    art: `<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="16" fill="#2a140c"/><rect x="9" y="12" width="54" height="48" rx="8" fill="#7a4d27" stroke="#c9a24a" stroke-width="1.5"/>${[["#d8483b", "#3a7bd5", "#f2cf4a", "#3fa66b"], ["#8e5bc0", "#d8483b", "#3fa66b", "#ec8b36"], ["#3a7bd5", "#3a7bd5", "#d8483b", "#e87fb0"]].map((row, r) => row.map((c, k) => disc(18 + k * 10, 22 + r * 14, 4.2, c, "rgba(0,0,0,.4)")).join("") + `${disc(55, 19 + r * 14, 1.7, "#111")}${disc(59.5, 19 + r * 14, 1.7, "#f2f2ee")}${disc(55, 24 + r * 14, 1.7, "#f2f2ee")}${disc(59.5, 24 + r * 14, 1.7, "#222")}`).join("")}</svg>` },
+];
+BOARD_GAMES.push(...TABLE_GAMES);
+const boardGames = () => gameShelf("Board Games", "Wooden boards, each in its own app: live with friends or a move a day. Tap one to open it.", BOARD_GAMES, "boardgames");
 
 function wordGames() {
   const grid = el("div", { className: "wg-grid" }, WORD_GAMES.map((g) => el("a", { className: `wg wg-${g.id}`, href: g.href, rel: "noopener", "aria-label": `${g.title}: ${g.blurb}` }, [

@@ -46,6 +46,8 @@ function tagScreen(wrap) {
   else if (has("yz-card-wrap")) kind = "yahtzee";
   else if (has("fk-standings")) kind = "farkle";
   else if (has("ld-players")) kind = "liars";
+  else if (has("ct-scores") || has("ct") || has("ct-teams")) kind = "cardtable";
+  else if (has("ck-wrap") || has("cb-wrap") || has("mk-wrap") || has("cbk-board") || has("sb-wrap") || has("dm-table") || has("bg-wrap") || has("db-wrap")) kind = "boardgame";
   else if (has("hand")) kind = "cards";
   else if (has("deck-card")) kind = "deck";
   else if (has("chain-entries")) kind = "reveal";

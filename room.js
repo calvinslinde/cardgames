@@ -3,7 +3,7 @@
 // every connected player is sent the new picture. Nobody's phone is the host of the game, so a player whose phone goes
 // to sleep can come back to the same table, and a game never waits forever on someone who has dropped.
 import { engines } from "./js/engines/index.js";
-import { EngineError, clone, cleanName, sameName } from "./js/engines/core.js";
+import { EngineError, clone, cleanName, sameName, botNames } from "./js/engines/core.js";
 
 // Timings. The server can be started with FAST=1 (tests only) to make them short.
 const TIMES = {
@@ -14,10 +14,12 @@ const TIMES = {
   hostGrace: 12000,               // the host is replaced if they have been gone this long
   skipAnyone: 45000,              // any player may skip someone the game has waited on this long
   tick: 5000,
+  botMin: 700, botSpread: 700,    // a computer player takes this long (plus up to the spread) before it moves
 };
-const FAST_TIMES = { ...TIMES, stale: 3000, awayAutoplay: 1500, lobbyGrace: 2500, hostGrace: 1500, skipAnyone: 2500, tick: 400 };
+const FAST_TIMES = { ...TIMES, stale: 3000, awayAutoplay: 1500, lobbyGrace: 2500, hostGrace: 1500, skipAnyone: 2500, tick: 400, botMin: 60, botSpread: 60 };
 // FAST=away (tests only): ordinary connection checks, but a player who has gone is dealt with quickly
-const AWAY_TIMES = { ...TIMES, awayAutoplay: 4000, lobbyGrace: 6000, hostGrace: 4000, skipAnyone: 6000, tick: 1000 };
+const AWAY_TIMES = { ...TIMES, awayAutoplay: 4000, lobbyGrace: 6000, hostGrace: 4000, skipAnyone: 6000, tick: 1000, botMin: 150, botSpread: 100 };
+
 const MAX_MSG = 300000;
 const MAX_EPH = 150000;
 
@@ -73,7 +75,7 @@ export class Room {
       const d = this.d;
       return new Response(json(d && !this.expired() ? {
         exists: true, game: d.game, phase: d.phase, host: d.host,
-        players: d.roster.map((r) => ({ name: r.name, connected: this.isLive(r.name) })),
+        players: d.roster.map((r) => ({ name: r.name, connected: this.isLive(r.name), ...(r.bot ? { bot: true } : {}) })),
       } : { exists: false }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket.", { status: 426 });
@@ -107,10 +109,19 @@ export class Room {
     try { ws.close(1000, code); } catch (_) {}
   }
 
+  isBot(name) {
+    const r = this.d && this.d.roster.find((x) => sameName(x.name, name));
+    return !!(r && r.bot);
+  }
+
   isLive(name) {
+    if (this.isBot(name)) return true;             // a computer player is always at the table
     const c = this.conns.get(name.toLowerCase());
     return !!c && Date.now() - c.lastSeen < this.T.stale;
   }
+
+  // The next free computer name (never one a person at the table already has).
+  botName() { return botNames(1, this.d.roster.map((r) => r.name))[0]; }
 
   // ── Connecting ────────────────────────────────────────────────────────────────────────────────────────────────
   async onConnect(ws, p) {
@@ -201,6 +212,7 @@ export class Room {
   // Remember when each seat went quiet, so brief drops (a phone switching apps) don't cost anyone their seat or the host role.
   markPresence(now = Date.now()) {
     for (const r of this.d.roster) {
+      if (r.bot) continue;
       if (this.isLive(r.name)) delete r.offlineSince;
       else if (!r.offlineSince) r.offlineSince = now;
     }
@@ -210,9 +222,9 @@ export class Room {
     const d = this.d;
     if (!d.roster.length) return;
     this.markPresence(now);
-    const host = d.roster.find((r) => sameName(r.name, d.host));
+    const host = d.roster.find((r) => sameName(r.name, d.host) && !r.bot);
     if (host && (this.isLive(host.name) || now - (host.offlineSince || now) < this.T.hostGrace)) return;
-    const next = d.roster.find((r) => this.isLive(r.name));
+    const next = d.roster.find((r) => !r.bot && this.isLive(r.name));
     if (next) d.host = next.name;
   }
 
@@ -261,18 +273,30 @@ export class Room {
       case "start": {
         if (!isHost) return this.send(ws, { t: "err", code: "not_host", msg: "Only the host can start the game." });
         if (d.phase !== "lobby") return;
-        const live = d.roster.filter((r) => this.isLive(r.name));
-        if (live.length < (eng.meta.onlineMin || eng.meta.min)) {
+        d.roster = d.roster.filter((r) => r.bot || this.isLive(r.name));
+        // Card games with a fixed number of seats: whoever is not here is played by the computer.
+        if (eng.meta.fill) while (d.roster.length < eng.meta.fill) d.roster.push({ name: this.botName(), bot: true, joined: now });
+        if (d.roster.length < (eng.meta.onlineMin || eng.meta.min)) {
           return this.send(ws, { t: "err", code: "rule", msg: `Need at least ${eng.meta.onlineMin || eng.meta.min} players to start.` });
         }
-        d.roster = d.roster.filter((r) => this.isLive(r.name));
         // Some games (the card games) are handed their decks by the host's device when they start; the deck never goes out to players.
         const payload = eng.sanitizePayload ? eng.sanitizePayload(m.payload) : undefined;
-        try { d.gs = eng.init(d.roster.map((r) => r.name), { ...d.options, payload }, { rng: Math.random, now }); }
+        const bots = d.roster.filter((r) => r.bot).map((r) => r.name);
+        try { d.gs = eng.init(d.roster.map((r) => r.name), { ...d.options, payload, bots }, { rng: Math.random, now }); }
         catch (e) { return this.send(ws, { t: "err", code: "rule", msg: e.message }); }
         d.phase = "play";
         d.resultSaved = false;
+        this.botDue = 0;
         await this.afterMove(true);
+        return;
+      }
+
+      case "addbot": {
+        if (!isHost || d.phase !== "lobby" || !eng.meta.bots) return;
+        if (d.roster.length >= eng.meta.max) return this.send(ws, { t: "err", code: "full", msg: "That table is full." });
+        d.roster.push({ name: this.botName(), bot: true, joined: now });
+        d.lastActive = now;
+        await this.commit();
         return;
       }
 
@@ -315,7 +339,8 @@ export class Room {
       case "again": {
         if (!isHost || d.phase !== "done") return;
         d.phase = "lobby"; d.gs = null; d.resultSaved = false;
-        d.roster = d.roster.filter((r) => this.isLive(r.name));
+        d.roster = d.roster.filter((r) => r.bot || this.isLive(r.name));
+        this.botDue = 0;
         await this.afterMove(true);
         return;
       }
@@ -375,7 +400,7 @@ export class Room {
       t: "room",
       code: d.code, game: d.game, rev: d.rev, phase: d.phase, host: d.host, you: forName,
       now: Date.now(),
-      roster: d.roster.map((r) => ({ name: r.name, connected: this.isLive(r.name) })),
+      roster: d.roster.map((r) => (r.bot ? { name: r.name, connected: true, bot: true } : { name: r.name, connected: this.isLive(r.name) })),
       options: d.options,
       min: eng.meta.onlineMin || eng.meta.min, max: eng.meta.max,
       view: d.gs ? eng.view(d.gs, forName) : null,
@@ -405,7 +430,7 @@ export class Room {
     this.chunks = await putBig(this.ctx.storage, "room", d, this.chunks);
     for (const c of this.conns.values()) this.send(c.ws, this.snapshot(c.name));
     for (const w of this.watchers) this.send(w.ws, this.snapshot(null));
-    const sig = `${d.phase}|${d.host}|${d.roster.filter((r) => this.isLive(r.name)).length}`;
+    const sig = `${d.phase}|${d.host}|${d.roster.filter((r) => !r.bot && this.isLive(r.name)).length}`;
     if (sig !== this.regSig) { this.regSig = sig; await this.registry(); }
     await this.schedule();
   }
@@ -422,7 +447,11 @@ export class Room {
     if (d.gs && d.phase === "play") {
       const dl = eng.deadline(d.gs);
       if (dl) at = Math.min(at, Math.max(dl, now + 250));
-      if (!live && eng.pending(d.gs).length) at = Math.min(at, now + this.T.awayAutoplay);
+      if (!live && eng.pending(d.gs).some((n) => !this.isBot(n))) at = Math.min(at, now + this.T.awayAutoplay);
+      if (this.botsPending().length) {
+        if (!this.botDue) this.botDue = now + this.T.botMin + Math.random() * this.T.botSpread;
+        at = Math.min(at, Math.max(this.botDue, now + 30));
+      }
     }
     await this.ctx.storage.setAlarm(at);
   }
@@ -450,7 +479,8 @@ export class Room {
     this.markPresence(now);
     if (d.phase === "lobby") {
       const before = d.roster.length;
-      d.roster = d.roster.filter((r) => this.isLive(r.name) || now - (r.offlineSince || now) < this.T.lobbyGrace);
+      d.roster = d.roster.filter((r) => r.bot || this.isLive(r.name) || now - (r.offlineSince || now) < this.T.lobbyGrace);
+      if (!d.roster.some((r) => !r.bot)) d.roster = [];          // nobody but computers left: the table closes
       if (d.roster.length !== before) changed = true;
     }
     this.ensureHost(now);
@@ -463,13 +493,37 @@ export class Room {
         try { eng.reduce(work, { type: "timeout" }, { who: null, rng: Math.random, now }); d.gs = work; changed = true; }
         catch (e) { console.error("timeout failed", e); }
       }
-      // 4. play for people the game is waiting on who are not here
+      // 4. play for people the game is waiting on who are not here, and for the computers
       if (this.playAbsent(now)) changed = true;
+      if (this.playBots(now)) changed = true;
       if (eng.isDone(d.gs)) { d.phase = "done"; await this.saveResult(); changed = true; }
     }
 
     if (changed) { d.lastActive = now; await this.commit(); }
     else { if (d.phase === "lobby") await this.registry(); await this.schedule(); }
+  }
+
+  // Computer players the game is waiting on right now.
+  botsPending() {
+    const d = this.d;
+    if (!d || d.phase !== "play" || !d.gs) return [];
+    const eng = this.eng();
+    if (eng.isDone(d.gs)) return [];
+    return eng.pending(d.gs).filter((n) => this.isBot(n));
+  }
+
+  // A computer plays one move once it has "thought" for a moment (so the table can follow what is happening).
+  playBots(now) {
+    const waiting = this.botsPending();
+    if (!waiting.length) { this.botDue = 0; return false; }
+    if (!this.botDue) { this.botDue = now + this.T.botMin + Math.random() * this.T.botSpread; return false; }
+    if (now < this.botDue) return false;
+    const d = this.d;
+    const work = clone(d.gs);
+    try { this.eng().autoplay(work, waiting[0], { rng: Math.random, now, bot: true }); d.gs = work; }
+    catch (e) { console.error("computer move failed", e); this.botDue = now + 5000; return false; }
+    this.botDue = 0;
+    return true;
   }
 
   // Plays a move for each player the game is waiting on who has been gone long enough (or who left the table).
@@ -501,7 +555,7 @@ export class Room {
     const d = this.d;
     if (!d) return;
     try {
-      const live = d.roster.filter((r) => this.isLive(r.name)).length;
+      const live = d.roster.filter((r) => !r.bot && this.isLive(r.name)).length;
       if (d.phase === "lobby" && live > 0) {
         await this.global().fetch("http://global/rooms-register", {
           method: "POST", headers: { "Content-Type": "application/json" },

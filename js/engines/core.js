@@ -57,3 +57,13 @@ export function seeded(seed) {
 // Names are how players are identified: trimmed, single-spaced, at most 14 characters.
 export const cleanName = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 14);
 export const sameName = (a, b) => cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
+
+// Names for computer players, in the order they sit down. A computer never takes a name a person at the table already has.
+export const BOT_NAMES = ["Ruth", "Walt", "June", "Otis", "Pearl", "Gus", "Mabel", "Hank"];
+export function botNames(count, taken = []) {
+  const used = new Set(taken.map((n) => String(n).toLowerCase()));
+  const out = [];
+  for (const n of BOT_NAMES) { if (out.length >= count) break; if (!used.has(n.toLowerCase())) out.push(n); }
+  for (let i = 1; out.length < count; i++) if (!used.has(`computer ${i}`)) out.push(`Computer ${i}`);
+  return out;
+}

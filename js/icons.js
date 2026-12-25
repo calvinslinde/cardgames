@@ -278,5 +278,60 @@ export const icons = {
     { tag: "line", x1: "3", y1: "8", x2: "21", y2: "8" },
     { tag: "line", x1: "7", y1: "13", x2: "17", y2: "13" },
     { tag: "line", x1: "7", y1: "17", x2: "13", y2: "17" }
+  ]),
+  hearts: () => createSvg([
+    { d: "M12 20.5C6 16 3 12.7 3 9c0-2.8 2-4.5 4.3-4.5 1.9 0 3.7 1.1 4.7 2.9 1-1.8 2.8-2.9 4.7-2.9C19 4.5 21 6.2 21 9c0 3.7-3 7-9 11.5z" }
+  ]),
+
+  spades: () => createSvg([
+    { d: "M12 3c1.5 4.5 8 7 8 12 0 3-2.2 4.5-4.5 4.5-1.4 0-2.6-.6-3.2-1.7.1 1.8.8 3 2 3.7H9.7c1.2-.7 1.9-1.9 2-3.7-.6 1.1-1.8 1.7-3.2 1.7C6.2 19.5 4 18 4 15c0-5 6.5-7.5 8-12z" }
+  ]),
+
+  clubs: () => createSvg([
+    { tag: "circle", cx: "12", cy: "7.5", r: "3.8" },
+    { tag: "circle", cx: "7.2", cy: "14.5", r: "3.8" },
+    { tag: "circle", cx: "16.8", cy: "14.5", r: "3.8" },
+    { d: "M12 12v5c0 2-.7 3.5-2 4.5h4c-1.3-1-2-2.5-2-4.5" }
+  ]),
+
+  diamonds: () => createSvg([
+    { d: "M12 2.5c2 3.6 5.2 6.7 8.5 9.5-3.3 2.8-6.5 5.9-8.5 9.5-2-3.6-5.2-6.7-8.5-9.5 3.3-2.8 6.5-5.9 8.5-9.5z" }
+  ]),
+
+  cardfan: () => createSvg([
+    { tag: "rect", x: "3.5", y: "6", width: "10", height: "14", rx: "2", transform: "rotate(-14 8.5 13)" },
+    { tag: "rect", x: "10.5", y: "4", width: "10", height: "14", rx: "2", transform: "rotate(12 15.5 11)" }
+  ]),
+
+  eights: () => createSvg([
+    { tag: "rect", x: "4", y: "3", width: "16", height: "18", rx: "2.5" },
+    { tag: "path", d: "M12 7.2c-1.5 0-2.6.9-2.6 2.1 0 .9.6 1.5 1.5 1.9-1 .4-1.8 1.1-1.8 2.2 0 1.4 1.2 2.4 2.9 2.4s2.9-1 2.9-2.4c0-1.1-.8-1.8-1.8-2.2.9-.4 1.5-1 1.5-1.9 0-1.2-1.1-2.1-2.6-2.1z" }
+  ]),
+
+  checkers: () => createSvg([
+    { tag: "circle", cx: "12", cy: "12", r: "8.5" },
+    { tag: "circle", cx: "12", cy: "12", r: "5.2" },
+    { tag: "circle", cx: "12", cy: "12", r: "1.6", fill: "currentColor" }
+  ]),
+
+  pegboard: () => createSvg([
+    { tag: "rect", x: "3", y: "9", width: "18", height: "6", rx: "3" },
+    { tag: "circle", cx: "7", cy: "12", r: "0.9", fill: "currentColor" },
+    { tag: "circle", cx: "11", cy: "12", r: "0.9", fill: "currentColor" },
+    { tag: "circle", cx: "15", cy: "12", r: "0.9", fill: "currentColor" },
+    { tag: "circle", cx: "19", cy: "12", r: "0.9", fill: "currentColor" }
+  ]),
+
+  dominoes: () => createSvg([
+    { tag: "rect", x: "7", y: "2.5", width: "10", height: "19", rx: "2.2" },
+    { tag: "line", x1: "7", y1: "12", x2: "17", y2: "12" },
+    { tag: "circle", cx: "12", cy: "7.2", r: "1.1", fill: "currentColor" },
+    { tag: "circle", cx: "10", cy: "16", r: "1.1", fill: "currentColor" },
+    { tag: "circle", cx: "14", cy: "17.5", r: "1.1", fill: "currentColor" }
+  ]),
+
+  gem: () => createSvg([
+    { d: "M6 3h12l4 6-10 12L2 9z" },
+    { d: "M2 9h20M9 3l-1 6 4 12M15 3l1 6-4 12" }
   ])
 };

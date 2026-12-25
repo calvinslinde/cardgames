@@ -15,6 +15,20 @@ GAMES = {
     'yahtzee': ('Dice & Scoreboards', 'Yahtzee'),
     'farkle': ('Dice & Scoreboards', 'Farkle'),
     'liars': ('Dice & Scoreboards', "Liar's Dice"),
+    'hearts': ('Card Classics', 'Hearts'),
+    'spades': ('Card Classics', 'Spades'),
+    'euchre': ('Card Classics', 'Euchre'),
+    'ohhell': ('Card Classics', 'Oh Hell'),
+    'crazyeights': ('Card Classics', 'Crazy Eights'),
+    'checkers': ('Board Classics', 'Checkers'),
+    'ginrummy': ('Card Classics', 'Gin Rummy'),
+    'cribbage': ('Card Classics', 'Cribbage'),
+    'mancala': ('Board Classics', 'Mancala'),
+    'codebreaker': ('Board Classics', 'Code Breaker'),
+    'seabattle': ('Board Classics', 'Sea Battle'),
+    'dominoes': ('Board Classics', 'Dominoes'),
+    'backgammon': ('Board Classics', 'Backgammon'),
+    'dotsboxes': ('Board Classics', 'Dots and Boxes'),
     'cabin_fever': ('Cozy Card Games', 'Cabin Fever'),
     'most_likely_to': ('Cozy Card Games', 'Cabin Most Likely To'),
     'would_you_rather': ('Cozy Card Games', 'Cabin Would You Rather'),
@@ -120,7 +134,7 @@ def run_game(b, key):
         check(f'{key}: a cut connection comes back on its own and the table agrees', agree(phones))
 
         # B. a reload and a rejoin
-        g2 = phones[2]
+        g2 = phones[2] if len(phones) > 2 else phones[1]
         ok = rejoin(g2)
         check(f'{key}: a reload offers "Rejoin My Game"', ok)
         if ok: check(f'{key}: the rejoined phone is back at the table and everyone agrees', agree(phones))

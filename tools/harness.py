@@ -133,6 +133,7 @@ class Browsers:
         ctx = self.browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block', is_mobile=min(vp) < 600, has_touch=min(vp) < 600)
         ctx.add_init_script(f"""
             localStorage.setItem('lh_cleared', {json.dumps(CLEARED_V)});
+            localStorage.setItem('lh_fast_bots', '1');
             localStorage.setItem('lakehouse.playerName', {json.dumps(name)});
             try {{ window.__muteAudio = true; }} catch (e) {{}}
         """)
