@@ -3436,3 +3436,22 @@ button.bg-bar { cursor: pointer; position: relative; }
 .ce-left-name { font-weight: 700; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ce-left-cards { display: flex; flex-wrap: wrap; gap: 3px; --cw: 24px; }
 .ce-left-cards .pc { flex: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ce-opps { margin: 0 0 4px; gap: 4px; flex-wrap: nowrap; }
+  .ce-opp { flex: 1 1 0; padding: 3px 8px; }
+  .ce-opp-cards { margin-top: 1px; min-height: 0; --cw: 12px; }
+  .ce-table { margin: 4px 7px 6px; }
+  .ce-felt { min-height: 0; padding: 8px 10px; gap: calc(8 * var(--vw)); box-shadow: 0 0 0 5px #7a5230, 0 0 0 7px rgba(0, 0, 0, 0.4), inset 0 0 30px rgba(0, 0, 0, 0.5); }
+  .ce-top { --cw: min(46px, calc(11 * var(--vh))); }
+  .ce-stockstack { --cw: min(36px, calc(9 * var(--vh))); }
+  .ce-emptystock { width: 36px; height: 50px; }
+  .ce-pile { gap: 4px; }
+  .ce-stock { gap: 4px; padding: 4px 6px; }
+  .ce-suit { padding: 2px 7px 2px 4px; }
+  .ce-suit-i { width: 18px; height: 18px; padding: 2px; }
+  .ce-dir { margin-top: 4px; }
+  .ce-suitpick { margin-top: 3px; }
+  .ce-suitpick-t { display: none; }
+  .ce-suitbtn { flex-direction: row; justify-content: center; padding: 5px 4px; }
+  .ce-left-cards { --cw: 18px; }
+}
